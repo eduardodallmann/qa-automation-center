@@ -1,0 +1,1607 @@
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  type ReactNode,
+  type FormEvent,
+} from 'react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import {
+  HashRouter,
+  NavLink,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+  useParams,
+  Link,
+} from 'react-router-dom';
+import {
+  Activity,
+  LayoutDashboard,
+  FlaskConical,
+  History,
+  Settings,
+  CalendarClock,
+  LogOut,
+  RefreshCw,
+  Play,
+  ExternalLink,
+  ShieldCheck,
+  Search,
+  Download,
+  Upload,
+  CheckCircle2,
+  AlertCircle,
+  Clock3,
+} from 'lucide-react';
+import {
+  GitHubClient,
+  GitHubError,
+  AmbiguousDispatch,
+  safeGitHubLink,
+  type WorkflowRun,
+} from './lib/github';
+import { importEvidence, type ImportedEvidence } from './lib/evidence';
+import {
+  requestSchema,
+  type Catalog,
+  type RunRequest,
+} from '../../../packages/shared/src/contracts';
+import { selectTests } from '../../../packages/shared/src/validation';
+import { metrics, nativeStatus } from '../../../packages/shared/src/status';
+type Session = {
+  client: GitHubClient;
+  login: string;
+  defaultBranch: string;
+  key: string;
+};
+type Pending = { uuid: string; message: string };
+const Context = createContext<{
+  session: Session;
+  logout: () => void;
+  pending: Pending | null;
+  setPending: (p: Pending | null) => void;
+}>(null!);
+const useSession = () => useContext(Context);
+const date = (s: string) => new Date(s).toLocaleString('pt-BR');
+const duration = (ms: number | null) =>
+  ms === null
+    ? 'N/D'
+    : ms < 1000
+      ? `${Math.round(ms)} ms`
+      : `${(ms / 1000).toFixed(1)} s`;
+function ErrorMessage({ error }: { error: unknown }) {
+  return error ? (
+    <div role="alert" className="notice error">
+      <AlertCircle size={18} />
+      <span>
+        {error instanceof GitHubError || error instanceof Error
+          ? error.message
+          : 'Não foi possível carregar os dados.'}
+      </span>
+    </div>
+  ) : null;
+}
+function External({ href, children }: { href: string; children: ReactNode }) {
+  const safe = safeGitHubLink(href);
+  return safe ? (
+    <a href={safe} target="_blank" rel="noopener noreferrer">
+      {children}
+      <ExternalLink size={14} />
+    </a>
+  ) : null;
+}
+function Status({ status }: { status: string }) {
+  const good = ['passed', 'success', 'flaky', 'Concluída'].includes(status);
+  const bad = [
+    'failed',
+    'failure',
+    'timedOut',
+    'infrastructure_error',
+    'Falhou',
+    'Tempo esgotado',
+  ].includes(status);
+  return (
+    <span className={`status ${good ? 'good' : bad ? 'bad' : ''}`}>
+      {good ? (
+        <CheckCircle2 size={14} />
+      ) : bad ? (
+        <AlertCircle size={14} />
+      ) : (
+        <Clock3 size={14} />
+      )}
+      <span>
+        {(
+          {
+            passed: 'Aprovado',
+            failed: 'Falhou',
+            flaky: 'Instável',
+            skipped: 'Ignorado',
+            interrupted: 'Interrompido',
+            timedOut: 'Tempo esgotado',
+            cancelled: 'Cancelado',
+            timed_out: 'Tempo esgotado',
+            infrastructure_error: 'Erro de infraestrutura',
+            unknown: 'Desconhecido',
+          } as Record<string, string>
+        )[status] ?? status}
+      </span>
+    </span>
+  );
+}
+function useData<T>(key: unknown[], fn: () => Promise<T>, interval = false) {
+  const { session } = useSession();
+  return useQuery({
+    queryKey: [session.key, ...key],
+    queryFn: fn,
+    retry: false,
+    refetchInterval: interval ? 12000 : false,
+    refetchIntervalInBackground: false,
+    staleTime: 10000,
+  });
+}
+function Empty({ children }: { children: ReactNode }) {
+  return <div className="empty">{children}</div>;
+}
+function PageTitle({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="page-title">
+      <div>
+        <p className="eyebrow">CENTRAL DE QUALIDADE</p>
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+      </div>
+      <div className="actions">{children}</div>
+    </div>
+  );
+}
+function Connect({ onConnect }: { onConnect: (s: Session) => void }) {
+  const [error, setError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const data = new FormData(form);
+    setBusy(true);
+    setError(null);
+    let client: GitHubClient | undefined;
+    try {
+      client = new GitHubClient(
+        String(data.get('token')),
+        String(data.get('owner')).trim(),
+        String(data.get('repo')).trim(),
+      );
+      const result = await client.connect();
+      (form.elements.namedItem('token') as HTMLInputElement).value = '';
+      onConnect({
+        client,
+        login: result.login,
+        defaultBranch: result.defaultBranch,
+        key: crypto.randomUUID(),
+      });
+    } catch (e) {
+      client?.clear();
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main className="connection">
+      <div className="connection-brand">
+        <div className="brand-icon">
+          <Activity />
+        </div>
+        <strong>QA Automation Center</strong>
+        <span>GitHub como infraestrutura. Qualidade em um só lugar.</span>
+      </div>
+      <section className="connect-card">
+        <div className="security-icon">
+          <ShieldCheck size={28} />
+        </div>
+        <h1>Conecte seu repositório</h1>
+        <p>
+          Acompanhe testes, execuções e evidências com sua identidade do GitHub.
+        </p>
+        <form onSubmit={submit}>
+          <div className="form-grid">
+            <label>
+              Owner
+              <input
+                name="owner"
+                defaultValue="eduardodallmann"
+                required
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              Repositório
+              <input
+                name="repo"
+                defaultValue="qa-automation-center"
+                required
+                autoComplete="off"
+              />
+            </label>
+          </div>
+          <label>
+            Token pessoal do GitHub
+            <input
+              name="token"
+              type="password"
+              required
+              autoComplete="off"
+              placeholder="Fine-grained personal access token"
+            />
+          </label>
+          <p className="muted">
+            Acesso ao repositório: Contents leitura e Actions leitura. Para
+            executar, cancelar ou reexecutar, Actions leitura e escrita. Uma
+            conexão válida não comprova permissão de escrita.
+          </p>
+          <ErrorMessage error={error} />
+          <button className="primary full" disabled={busy}>
+            {busy ? 'Verificando conexão…' : 'Testar e conectar'}
+          </button>
+        </form>
+        <a
+          href="https://github.com/settings/personal-access-tokens/new"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Criar token fine-grained <ExternalLink size={14} />
+        </a>
+        <div className="privacy">
+          <ShieldCheck size={16} />
+          <span>
+            Seu token fica somente na memória desta aba. Fechar ou sair encerra
+            a sessão local.
+          </span>
+        </div>
+      </section>
+      <p className="connect-foot">
+        Sem backend próprio · Playwright + GitHub Actions
+      </p>
+    </main>
+  );
+}
+function PendingBanner() {
+  const { session, pending, setPending } = useSession();
+  const navigate = useNavigate();
+  const found = useQuery({
+    queryKey: [session.key, 'correlate', pending?.uuid],
+    queryFn: () => session.client.correlate(pending!.uuid),
+    enabled: !!pending,
+    retry: false,
+    refetchInterval: 12000,
+    refetchIntervalInBackground: false,
+  });
+  useEffect(() => {
+    if (found.data) {
+      const r = found.data;
+      setPending(null);
+      navigate(`/runs/${r.id}/${r.run_attempt}`);
+    }
+  }, [found.data, setPending, navigate]);
+  if (!pending) return null;
+  return (
+    <div className="notice" role="status">
+      <Clock3 />
+      <div>
+        <strong>{pending.message}</strong>
+        <p>
+          UUID: <code>{pending.uuid}</code>. Procurando nas execuções recentes.
+        </p>
+        <button
+          onClick={() => {
+            if (
+              window.confirm(
+                'Confira o UUID no GitHub antes de permitir um novo envio. Um timeout pode ter criado uma execução. Continuar?',
+              )
+            )
+              setPending(null);
+          }}
+        >
+          Liberar nova solicitação
+        </button>
+        <ErrorMessage error={found.error} />
+      </div>
+    </div>
+  );
+}
+function Shell() {
+  const { session, logout } = useSession();
+  const cache = useQueryClient();
+  return (
+    <div className="shell">
+      <aside>
+        <div className="brand">
+          <span className="brand-icon">
+            <Activity />
+          </span>
+          <div>
+            QA Center<small>AUTOMATION WORKSPACE</small>
+          </div>
+        </div>
+        <p className="nav-label">WORKSPACE</p>
+        <nav>
+          {[
+            [LayoutDashboard, '/', 'Visão geral'],
+            [FlaskConical, '/tests', 'Catálogo de testes'],
+            [Activity, '/runs', 'Execuções'],
+            [History, '/history', 'Histórico'],
+            [CalendarClock, '/schedules', 'Agendamentos'],
+            [Settings, '/settings', 'Configurações'],
+          ].map(([Icon, path, label]) => {
+            const I = Icon as typeof Activity;
+            return (
+              <NavLink key={String(path)} to={String(path)} end={path === '/'}>
+                <I size={19} />
+                {String(label)}
+              </NavLink>
+            );
+          })}
+        </nav>
+        <div className="sidebar-foot">
+          <ShieldCheck size={20} />
+          <p>
+            Infraestrutura GitHub<small>Tokens individuais · dados reais</small>
+          </p>
+        </div>
+      </aside>
+      <div className="workspace">
+        <header className="topbar">
+          <span className="repo-label">
+            {session.client.owner} <span>/</span>{' '}
+            <strong>{session.client.repo}</strong>
+          </span>
+          <div className="actions">
+            <button
+              className="icon-button"
+              title="Atualizar dados"
+              aria-label="Atualizar dados"
+              onClick={() => void cache.invalidateQueries()}
+            >
+              <RefreshCw size={17} />
+            </button>
+            <span className="user-avatar">
+              {session.login.slice(0, 2).toUpperCase()}
+            </span>
+            <span className="user-name">{session.login}</span>
+            <button
+              className="icon-button"
+              aria-label="Sair"
+              title="Sair"
+              onClick={logout}
+            >
+              <LogOut size={18} />
+            </button>
+          </div>
+        </header>
+        <main className="content">
+          <PendingBanner />
+          <Routes>
+            <Route path="/" element={<Overview />} />
+            <Route path="/tests" element={<CatalogPage />} />
+            <Route path="/runs" element={<RunsPage />} />
+            <Route path="/runs/:id/:attempt" element={<RunDetails />} />
+            <Route path="/history" element={<HistoryPage />} />
+            <Route path="/schedules" element={<Schedules />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+        <footer>
+          QA Automation Center{' '}
+          <span>Fonte de estado: GitHub Actions · Resultados: Playwright</span>
+        </footer>
+      </div>
+    </div>
+  );
+}
+function RunTable({ runs }: { runs: WorkflowRun[] }) {
+  return runs.length ? (
+    <div className="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Execução</th>
+            <th>Status</th>
+            <th>Responsável</th>
+            <th>Início</th>
+            <th>Tentativa</th>
+          </tr>
+        </thead>
+        <tbody>
+          {runs.map((r) => (
+            <tr key={`${r.id}-${r.run_attempt}`}>
+              <td>
+                <Link
+                  className="run-link"
+                  to={`/runs/${r.id}/${r.run_attempt}`}
+                >
+                  #{r.id}
+                </Link>
+                <small className="truncate">{r.display_title}</small>
+              </td>
+              <td>
+                <Status status={nativeStatus(r.status, r.conclusion)} />
+              </td>
+              <td>{r.actor?.login ?? 'N/D'}</td>
+              <td>{date(r.created_at)}</td>
+              <td>{r.run_attempt}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <Empty>Nenhuma execução encontrada no GitHub.</Empty>
+  );
+}
+function Overview() {
+  const { session } = useSession();
+  const runs = useData(['runs', 1], () => session.client.runs(), true);
+  const history = useData(['history'], () => session.client.history());
+  const m = metrics(
+    history.data?.runs
+      .map((r) => r.summary)
+      .filter((r) => r.environment !== 'pipeline-fixture') ?? [],
+  );
+  const active =
+    runs.data?.workflow_runs.filter((r) => r.status !== 'completed') ?? [];
+  const days = Object.entries(
+    (history.data?.runs ?? []).reduce<Record<string, number>>((a, r) => {
+      const day = r.summary.startedAt.slice(0, 10);
+      a[day] = (a[day] ?? 0) + 1;
+      return a;
+    }, {}),
+  )
+    .sort()
+    .slice(-7);
+  return (
+    <>
+      <PageTitle
+        title="Visão geral"
+        subtitle="A saúde das suas automações, com resultados rastreáveis."
+      >
+        <Link className="button primary" to="/tests">
+          <Play size={16} />
+          Executar testes
+        </Link>
+      </PageTitle>
+      <ErrorMessage error={runs.error ?? history.error} />
+      <div className="stats">
+        {[
+          [
+            'Execuções no histórico',
+            history.data ? String(m.runs) : 'N/D',
+            'Últimas 100 tentativas; sem fixtures',
+          ],
+          [
+            'Em andamento',
+            runs.data ? String(active.length) : 'N/D',
+            'Página atual de execuções',
+          ],
+          [
+            'Taxa de aprovação',
+            m.passRate === null ? 'N/D' : `${(m.passRate * 100).toFixed(1)}%`,
+            `${m.denominator} casos conclusivos`,
+          ],
+          [
+            'Casos instáveis',
+            history.data ? String(m.flaky) : 'N/D',
+            'Passaram após retry',
+          ],
+        ].map(([label, value, note]) => (
+          <section className="stat" key={label}>
+            <p>{label}</p>
+            <strong>{value}</strong>
+            <small>{note}</small>
+          </section>
+        ))}
+      </div>
+      <div className="overview-grid">
+        <section className="panel">
+          <div className="panel-heading">
+            <h2>Atividade recente</h2>
+            <span className="muted">Tentativas por dia · UTC</span>
+          </div>
+          {days.length ? (
+            <div
+              className="chart"
+              role="img"
+              aria-label={days
+                .map(([d, n]) => `${d}: ${n} tentativas`)
+                .join('; ')}
+            >
+              {days.map(([d, n]) => (
+                <div key={d}>
+                  <span>{n}</span>
+                  <i
+                    style={{
+                      height: `${Math.max(8, (n / Math.max(...days.map((x) => x[1]))) * 115)}px`,
+                    }}
+                  />
+                  <small>{d.slice(5)}</small>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <Empty>
+              O gráfico aparecerá após a primeira execução publicada.
+            </Empty>
+          )}
+        </section>
+        <section className="panel">
+          <div className="panel-heading">
+            <h2>Qualidade dos testes</h2>
+            <FlaskConical size={18} />
+          </div>
+          <div className="quality-row">
+            <span>Casos registrados</span>
+            <strong>{m.cases}</strong>
+          </div>
+          <div className="quality-row">
+            <span>Duração mediana por caso</span>
+            <strong>{duration(m.medianMs)}</strong>
+          </div>
+          <p className="muted">
+            Aprovação = (aprovados + instáveis) / casos conclusivos. Ignorados e
+            interrupções ficam fora da taxa.
+          </p>
+          {m.failures.slice(0, 3).map(([id, n]) => (
+            <div className="quality-row" key={id}>
+              <span>{id}</span>
+              <span>{n} falha(s)</span>
+            </div>
+          ))}
+        </section>
+      </div>
+      <section className="panel">
+        <div className="panel-heading">
+          <h2>Execuções recentes</h2>
+          <Link to="/runs">Ver execuções</Link>
+        </div>
+        {runs.isPending ? (
+          <Empty>Carregando execuções…</Empty>
+        ) : (
+          <RunTable runs={runs.data?.workflow_runs.slice(0, 6) ?? []} />
+        )}
+      </section>
+    </>
+  );
+}
+type Selection = {
+  type: RunRequest['selectionType'];
+  value: string;
+  label: string;
+};
+function ExecuteDialog({
+  catalog,
+  selection,
+  close,
+}: {
+  catalog: Catalog;
+  selection: Selection;
+  close: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const { session, pending, setPending } = useSession();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const [mode, setMode] = useState<RunRequest['evidenceMode']>('standard');
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  const request = requestSchema.parse({
+    requestId: '550e8400-e29b-41d4-a716-446655440000',
+    selectionType: selection.type,
+    selectionValue: selection.value,
+    environment: 'natura-public',
+    browser: 'chromium',
+    evidenceMode: mode,
+    catalogSha: catalog.sourceSha,
+  });
+  let count = 0;
+  try {
+    count = selectTests(catalog, request).length;
+  } catch {
+    /* Seleção indisponível exibida pelo botão desativado. */
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (busy || pending) return;
+    setBusy(true);
+    setError(null);
+    const r = { ...request, requestId: crypto.randomUUID() };
+    setPending({
+      uuid: r.requestId,
+      message: 'Solicitação enviada; aguardando confirmação.',
+    });
+    try {
+      const id = await session.client.dispatch(r, session.defaultBranch);
+      if (id) {
+        setPending(null);
+        navigate(`/runs/${id}/1`);
+      }
+      close();
+    } catch (e) {
+      if (e instanceof AmbiguousDispatch) {
+        setPending({ uuid: r.requestId, message: e.message });
+        close();
+      } else {
+        setPending(null);
+        setError(e);
+        setBusy(false);
+      }
+    }
+  }
+  return (
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        if (busy) e.preventDefault();
+        else close();
+      }}
+    >
+      <form onSubmit={submit}>
+        <p className="eyebrow">NOVA EXECUÇÃO</p>
+        <h2>Executar {selection.label}</h2>
+        <p>
+          {count} teste(s) · seleção {selection.type}. O workflow validará o
+          catálogo no commit efetivo.
+        </p>
+        <label>
+          Ambiente
+          <select defaultValue="natura-public">
+            <option value="natura-public">Natura público</option>
+          </select>
+        </label>
+        <label>
+          Navegador
+          <select defaultValue="chromium">
+            <option>Chromium</option>
+          </select>
+        </label>
+        <label>
+          Captura de evidências
+          <select
+            value={mode}
+            onChange={(e) => setMode(e.target.value as typeof mode)}
+          >
+            <option value="economic">Econômico — JSON e logs</option>
+            <option value="standard">Padrão — mídias em falhas</option>
+            <option value="complete">Completo — mídias e relatório HTML</option>
+            <option value="debug">Debug — completo e steps</option>
+          </select>
+        </label>
+        <p className="muted">
+          Uma execução consome recursos de Actions e storage de artifacts.
+          Natura usa um worker, sem retries e sem operações de compra.
+        </p>
+        <ErrorMessage error={error} />
+        <div className="dialog-actions">
+          <button type="button" onClick={close} disabled={busy}>
+            Voltar
+          </button>
+          <button className="primary" disabled={!count || busy || !!pending}>
+            {busy ? 'Enviando…' : `Confirmar ${count} teste(s)`}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+function CatalogPage() {
+  const { session, pending } = useSession();
+  const query = useData(['catalog'], () => session.client.catalog());
+  const [search, setSearch] = useState('');
+  const [tag, setTag] = useState('');
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const catalog = query.data;
+  const tests =
+    catalog?.tests.filter(
+      (t) =>
+        `${t.title} ${t.id} ${t.description}`
+          .toLowerCase()
+          .includes(search.toLowerCase()) &&
+        (!tag || t.tags.includes(tag)),
+    ) ?? [];
+  return (
+    <>
+      <PageTitle
+        title="Catálogo de testes"
+        subtitle="Testes descobertos diretamente do código Playwright."
+      >
+        <button onClick={() => void query.refetch()}>
+          <RefreshCw size={16} />
+          Atualizar
+        </button>
+        <button
+          className="primary"
+          disabled={!catalog?.tests.length || !!pending}
+          onClick={() =>
+            setSelection({ type: 'all', value: '', label: 'todos os testes' })
+          }
+        >
+          <Play size={16} />
+          Executar todos
+        </button>
+      </PageTitle>
+      <ErrorMessage error={query.error} />
+      <div className="filterbar">
+        <label className="search">
+          <Search size={18} />
+          <input
+            aria-label="Pesquisar testes"
+            placeholder="Pesquisar por nome ou ID…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        <label>
+          Tag
+          <select value={tag} onChange={(e) => setTag(e.target.value)}>
+            <option value="">Todas</option>
+            {[...new Set(catalog?.tests.flatMap((t) => t.tags))].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <span className="muted">{tests.length} teste(s)</span>
+      </div>
+      {query.isPending ? (
+        <Empty>Descobrindo o catálogo…</Empty>
+      ) : !tests.length ? (
+        <Empty>
+          Sem testes correspondentes. Se o catálogo não existe, execute Generate
+          catalog no GitHub.
+        </Empty>
+      ) : (
+        <section className="panel">
+          <div className="panel-heading">
+            <div>
+              <h2>Automações disponíveis</h2>
+              <span className="muted">
+                {[
+                  ...new Set(tests.map((t) => `${t.system} / ${t.suite}`)),
+                ].join(' · ')}
+              </span>
+            </div>
+            <button
+              disabled={!!pending}
+              onClick={() =>
+                setSelection(
+                  tag
+                    ? { type: 'tag', value: tag, label: `tag ${tag}` }
+                    : { type: 'suite', value: 'smoke', label: 'suite smoke' },
+                )
+              }
+            >
+              Executar {tag ? 'tag' : 'suite'}
+            </button>
+          </div>
+          <div className="test-list">
+            {tests.map((t) => (
+              <article className="test-row" key={t.id}>
+                <span className="test-icon">
+                  <FlaskConical size={20} />
+                </span>
+                <div className="test-info">
+                  <h3>{t.title}</h3>
+                  <p>{t.description}</p>
+                  <div className="tags">
+                    <code>{t.id}</code>
+                    {t.tags.map((tag) => (
+                      <span key={tag}>{tag}</span>
+                    ))}
+                  </div>
+                  <small>{t.file}</small>
+                </div>
+                <button
+                  disabled={!!pending}
+                  onClick={() =>
+                    setSelection({ type: 'test', value: t.id, label: t.title })
+                  }
+                >
+                  <Play size={15} />
+                  Executar
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+      {catalog && (
+        <p className="muted source">
+          Catálogo gerado em {date(catalog.generatedAt)} · commit{' '}
+          <code>{catalog.sourceSha.slice(0, 12)}</code>
+        </p>
+      )}
+      {selection && catalog && (
+        <ExecuteDialog
+          catalog={catalog}
+          selection={selection}
+          close={() => setSelection(null)}
+        />
+      )}
+    </>
+  );
+}
+function RunsPage() {
+  const { session } = useSession();
+  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState('');
+  const query = useData(['runs', page], () => session.client.runs(page), true);
+  return (
+    <>
+      <PageTitle
+        title="Execuções"
+        subtitle="Fila e progresso nativos do GitHub Actions, atualizados a cada 12 segundos."
+      >
+        <button onClick={() => void query.refetch()}>
+          <RefreshCw size={16} />
+          Atualizar
+        </button>
+      </PageTitle>
+      <div className="filterbar">
+        <label>
+          Status
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="">Todos</option>
+            <option value="queued">Na fila</option>
+            <option value="in_progress">Em execução</option>
+            <option value="completed">Concluídas</option>
+          </select>
+        </label>
+        <span className="muted">
+          Última leitura:{' '}
+          {query.dataUpdatedAt
+            ? new Date(query.dataUpdatedAt).toLocaleTimeString('pt-BR')
+            : 'aguardando'}
+        </span>
+      </div>
+      <ErrorMessage error={query.error} />
+      <section className="panel">
+        <RunTable
+          runs={
+            query.data?.workflow_runs.filter(
+              (r) => !filter || r.status === filter,
+            ) ?? []
+          }
+        />
+      </section>
+      <div className="pagination">
+        <button disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+          Anterior
+        </button>
+        <span>Página {page}</span>
+        <button
+          disabled={!query.data || page * 25 >= query.data.total_count}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          Próxima
+        </button>
+      </div>
+    </>
+  );
+}
+function BlobPreview({
+  blob,
+  kind,
+  name,
+}: {
+  blob: Blob;
+  kind: string;
+  name: string;
+}) {
+  const url = useMemo(() => URL.createObjectURL(blob), [blob]);
+  const [text, setText] = useState('');
+  const [query, setQuery] = useState('');
+  const [codecError, setCodecError] = useState(false);
+  useEffect(() => {
+    if (kind === 'log') void blob.text().then(setText);
+    return () => URL.revokeObjectURL(url);
+  }, [blob, kind, url]);
+  return (
+    <article className="evidence-preview">
+      <h3>{name}</h3>
+      {kind === 'screenshot' ? (
+        <a href={url} target="_blank" rel="noopener noreferrer">
+          <img src={url} alt={`Screenshot ${name}`} />
+        </a>
+      ) : kind === 'video' ? (
+        <>
+          <video
+            controls
+            preload="metadata"
+            src={url}
+            onError={() => setCodecError(true)}
+          />
+          {codecError && (
+            <p role="alert">
+              Codec não suportado neste navegador. Baixe e abra localmente.
+            </p>
+          )}
+        </>
+      ) : kind === 'log' ? (
+        <>
+          <input
+            aria-label="Pesquisar logs"
+            placeholder="Filtrar linhas de log"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <pre>
+            {text
+              .split('\n')
+              .filter((l) => l.toLowerCase().includes(query.toLowerCase()))
+              .join('\n')}
+          </pre>
+        </>
+      ) : (
+        <p>Baixe o arquivo para abrir localmente.</p>
+      )}
+      <a className="button" href={url} download={name}>
+        <Download size={16} />
+        Baixar arquivo
+      </a>
+      {kind === 'trace' && (
+        <p className="muted">
+          Abra com <code>pnpm exec playwright show-trace arquivo.zip</code>.
+          Nenhum envio automático a serviços externos.
+        </p>
+      )}
+    </article>
+  );
+}
+function RunDetails() {
+  const { id = '', attempt: attemptValue = '1' } = useParams();
+  const attempt = Number(attemptValue);
+  const { session } = useSession();
+  const cache = useQueryClient();
+  const [tab, setTab] = useState('Resumo');
+  const [action, setAction] = useState('');
+  const [error, setError] = useState<unknown>();
+  const [imported, setImported] = useState<ImportedEvidence | null>(null);
+  const [busy, setBusy] = useState(false);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+  const run = useData(
+    ['run', id, attempt],
+    () => session.client.run(id, attempt),
+    true,
+  );
+  const jobs = useData(
+    ['jobs', id, attempt],
+    () => session.client.jobs(id, attempt),
+    true,
+  );
+  const artifacts = useData(
+    ['artifacts', id, attempt],
+    () => session.client.artifacts(id, attempt),
+    true,
+  );
+  const summary = useQuery({
+    queryKey: [session.key, 'summary', id, attempt],
+    queryFn: () =>
+      session.client.summary(
+        id,
+        attempt,
+        (run.data!.run_started_at ?? run.data!.created_at)
+          .slice(0, 10)
+          .replaceAll('-', '/'),
+      ),
+    enabled: !!run.data,
+    retry: false,
+    refetchInterval: run.data?.status === 'completed' ? 15000 : false,
+    refetchIntervalInBackground: false,
+  });
+  async function perform(kind: 'cancel' | 'rerun' | 'rerun-failed-jobs') {
+    if (
+      !window.confirm(
+        kind === 'cancel'
+          ? 'Solicitar cancelamento desta execução?'
+          : 'Reexecutar no GitHub? Uma nova tentativa será criada.',
+      )
+    )
+      return;
+    setBusy(true);
+    setError(null);
+    try {
+      await session.client.action(id, kind);
+      setAction(
+        kind === 'cancel'
+          ? 'Cancelamento solicitado; aguardando confirmação do GitHub.'
+          : 'Nova tentativa solicitada. Consulte a lista de execuções.',
+      );
+      await cache.invalidateQueries({ queryKey: [session.key] });
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function load(blob: Blob) {
+    setBusy(true);
+    setError(null);
+    abort.current?.abort();
+    abort.current = new AbortController();
+    try {
+      setImported(
+        await importEvidence(blob, id, attempt, abort.current.signal),
+      );
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function download(artifactId: string, report = false) {
+    setBusy(true);
+    setError(null);
+    abort.current?.abort();
+    abort.current = new AbortController();
+    try {
+      const blob = await session.client.downloadArtifact(
+        artifactId,
+        abort.current.signal,
+      );
+      if (report) {
+        const u = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = u;
+        a.download = 'playwright-report.zip';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 1000);
+      } else await load(blob);
+    } catch {
+      setError(
+        new Error(
+          'Download direto indisponível (CORS, rede ou expiração). Abra a execução no GitHub, baixe o ZIP e importe neste dispositivo.',
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  const result = summary.data;
+  const kind = (
+    {
+      Logs: 'log',
+      Screenshots: 'screenshot',
+      Vídeos: 'video',
+      Trace: 'trace',
+    } as Record<string, string>
+  )[tab];
+  return (
+    <>
+      <PageTitle
+        title={`Execução #${id}`}
+        subtitle={`Tentativa ${attempt} · ${run.data ? date(run.data.created_at) : 'Carregando…'}`}
+      >
+        <Link className="button" to="/runs">
+          Todas as execuções
+        </Link>
+        {run.data && (
+          <External href={run.data.html_url}>Abrir no GitHub</External>
+        )}
+      </PageTitle>
+      <ErrorMessage
+        error={
+          run.error ?? jobs.error ?? summary.error ?? artifacts.error ?? error
+        }
+      />
+      {run.data && (
+        <div className="run-toolbar">
+          <Status status={nativeStatus(run.data.status, run.data.conclusion)} />
+          <span>{run.data.actor?.login ?? 'N/D'}</span>
+          {run.data.status !== 'completed' ? (
+            <button
+              disabled={busy || action.startsWith('Cancelamento')}
+              onClick={() => void perform('cancel')}
+            >
+              Cancelar execução
+            </button>
+          ) : (
+            <>
+              <button disabled={busy} onClick={() => void perform('rerun')}>
+                Reexecutar tudo
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => void perform('rerun-failed-jobs')}
+              >
+                Reexecutar jobs falhos
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {action && (
+        <p className="notice" role="status">
+          {action}
+        </p>
+      )}
+      <div className="tabs" role="tablist" aria-label="Detalhes da execução">
+        {['Resumo', 'Steps', 'Logs', 'Screenshots', 'Vídeos', 'Trace'].map(
+          (t) => (
+            <button
+              key={t}
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => setTab(t)}
+            >
+              {t}
+            </button>
+          ),
+        )}
+      </div>
+      {tab === 'Resumo' && (
+        <>
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Resultado por teste</h2>
+              {result && <Status status={result.outcome} />}
+            </div>
+            {result ? (
+              <>
+                <p className="panel-description">
+                  {result.environment ?? 'Ambiente desconhecido'} ·{' '}
+                  {result.browser ?? 'Browser desconhecido'} ·{' '}
+                  {result.evidenceMode ?? 'Captura desconhecida'} ·{' '}
+                  {duration(result.durationMs)}
+                  {result.partial
+                    ? ' · Resumo parcial; contagens desconhecidas'
+                    : ''}
+                </p>
+                {result.diagnostic && (
+                  <p className="notice">{result.diagnostic}</p>
+                )}
+                {result.tests.map((t) => (
+                  <details
+                    className="case-result"
+                    key={`${t.testId}-${t.project}`}
+                  >
+                    <summary>
+                      <Status status={t.status} />
+                      <strong>{t.title}</strong>
+                      <span>{duration(t.durationMs)}</span>
+                    </summary>
+                    <p>
+                      {t.testId} · {t.project}
+                    </p>
+                    {t.attempts.map((a) => (
+                      <div key={a.retry}>
+                        <h3>
+                          Retry {a.retry} · {a.status} · esperado{' '}
+                          {a.expectedStatus}
+                        </h3>
+                        {a.error && <pre>{a.error}</pre>}
+                        {a.steps.map((s, i) => (
+                          <p key={i}>
+                            {s.title} · {duration(s.durationMs)}
+                            {s.error && ` · ${s.error}`}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
+                  </details>
+                ))}
+              </>
+            ) : (
+              <Empty>
+                {run.data?.status === 'completed'
+                  ? run.dataUpdatedAt -
+                      new Date(run.data.updated_at).getTime() <
+                    120000
+                    ? 'Finalizado; aguardando publicação do resultado.'
+                    : 'Resumo indisponível. Execute Reconcile history ou consulte os logs nativos.'
+                  : 'A execução ainda não publicou resultados individuais.'}
+              </Empty>
+            )}
+          </section>
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>Progresso do Actions</h2>
+            </div>
+            <p className="panel-description">
+              Status nativo dos jobs. Não há percentual por teste disponível
+              nesta execução.
+            </p>
+            {jobs.data?.jobs.map((j) => (
+              <div className="job" key={j.id}>
+                <strong>{j.name}</strong>
+                <Status status={nativeStatus(j.status, j.conclusion)} />
+                <ul>
+                  {j.steps.map((s) => (
+                    <li key={s.number}>
+                      <span>{s.name}</span>
+                      <Status status={nativeStatus(s.status, s.conclusion)} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+      {tab === 'Steps' && (
+        <section className="panel">
+          <div className="panel-heading">
+            <h2>Steps e tentativas</h2>
+          </div>
+          {result?.tests.map((t) => (
+            <div className="job" key={t.testId}>
+              <h3>{t.title}</h3>
+              {t.attempts.map((a) => (
+                <div key={a.retry}>
+                  <strong>Retry {a.retry}</strong>
+                  {a.steps.map((s, i) => (
+                    <p key={i}>
+                      {s.title} · {duration(s.durationMs)}
+                      {s.error && <code>{s.error}</code>}
+                    </p>
+                  ))}
+                </div>
+              ))}
+            </div>
+          )) ?? <Empty>Aguardando resumo do reporter.</Empty>}
+        </section>
+      )}
+      <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <h2>Evidências da tentativa {attempt}</h2>
+            <p className="muted">
+              ZIPs são processados neste dispositivo; limite de 64 MiB.
+            </p>
+          </div>
+          <label className="button upload">
+            <Upload size={16} />
+            Importar ZIP
+            <input
+              type="file"
+              accept=".zip,application/zip"
+              disabled={busy}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void load(f);
+                e.target.value = '';
+              }}
+            />
+          </label>
+        </div>
+        <div className="artifact-list">
+          {artifacts.data?.length ? (
+            artifacts.data.map((a) => (
+              <div className="artifact" key={a.id}>
+                <div>
+                  <strong>{a.name}</strong>
+                  <small>
+                    {(a.size_in_bytes / 1024).toFixed(1)} KiB · expira{' '}
+                    {date(a.expires_at)}
+                  </small>
+                </div>
+                {a.expired ? (
+                  <Status status="Evidência expirada" />
+                ) : (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      void download(a.id, a.name.startsWith('qa-report-'))
+                    }
+                  >
+                    <Download size={15} />
+                    {a.name.startsWith('qa-report-')
+                      ? 'Baixar relatório'
+                      : 'Carregar ZIP'}
+                  </button>
+                )}
+              </div>
+            ))
+          ) : (
+            <Empty>
+              {artifacts.isPending
+                ? 'Carregando artifacts…'
+                : 'Nenhum artifact disponível. Pode não ter sido gerado ou já ter sido removido; ausência não comprova expiração.'}
+            </Empty>
+          )}
+        </div>
+        <p className="panel-description muted">
+          Se o navegador bloquear o download por CORS, use “Abrir no GitHub”,
+          baixe um artifact e importe o ZIP. Relatório HTML: descompacte e abra
+          com <code>pnpm exec playwright show-report pasta</code>.
+        </p>
+        {busy && (
+          <p className="notice" role="status">
+            Processando evidência…
+          </p>
+        )}
+        {imported && (
+          <p className="panel-description">
+            ZIP validado: execução {imported.manifest.runId}, tentativa{' '}
+            {imported.manifest.runAttempt}.{' '}
+            {imported.manifest.omitted.length > 0
+              ? `${imported.manifest.omitted.length} arquivo(s) omitidos pelo orçamento.`
+              : ''}
+          </p>
+        )}
+        {imported?.manifest.files
+          .filter((f) => !kind || f.kind === kind)
+          .map((f) => {
+            const blob = imported.files.get(f.id);
+            return blob ? (
+              <BlobPreview
+                key={f.id}
+                blob={blob}
+                kind={f.kind}
+                name={f.relativePath}
+              />
+            ) : null;
+          })}
+        {kind &&
+          imported &&
+          !imported.manifest.files.some((f) => f.kind === kind) && (
+            <Empty>
+              Este ZIP não contém {tab.toLowerCase()}. Importe o artifact da
+              role correspondente.
+            </Empty>
+          )}
+      </section>
+    </>
+  );
+}
+function HistoryPage() {
+  const { session } = useSession();
+  const [month, setMonth] = useState('');
+  const latest = useData(['history'], () => session.client.history());
+  const selected = useData(['history', month], () =>
+    session.client.history(month || undefined),
+  );
+  const [filter, setFilter] = useState('');
+  const rows =
+    selected.data?.runs.filter(
+      (r) => !filter || r.summary.outcome === filter,
+    ) ?? [];
+  const m = metrics(rows.map((r) => r.summary));
+  function exportJson() {
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          rows.map((r) => r.summary),
+          null,
+          2,
+        ),
+      ],
+      { type: 'application/json' },
+    );
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'qa-history.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  return (
+    <>
+      <PageTitle
+        title="Histórico de qualidade"
+        subtitle="Resumos persistentes, independentes da retenção das evidências."
+      >
+        <button onClick={exportJson} disabled={!rows.length}>
+          <Download size={16} />
+          Exportar resumo
+        </button>
+      </PageTitle>
+      <ErrorMessage error={latest.error ?? selected.error} />
+      <div className="filterbar">
+        <label>
+          Período
+          <select value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">Últimas 100 tentativas</option>
+            {latest.data?.months.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Resultado
+          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="">Todos</option>
+            {[
+              'passed',
+              'failed',
+              'flaky',
+              'cancelled',
+              'timed_out',
+              'infrastructure_error',
+            ].map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <span className="muted">
+          {m.runs} tentativas · {m.cases} casos · aprovação{' '}
+          {m.passRate === null ? 'N/D' : `${(m.passRate * 100).toFixed(1)}%`} /{' '}
+          {m.denominator} conclusivos
+        </span>
+      </div>
+      <section className="panel">
+        {rows.length ? (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Execução</th>
+                  <th>Resultado</th>
+                  <th>Ambiente</th>
+                  <th>Início</th>
+                  <th>Duração</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(({ summary: s }) => (
+                  <tr key={`${s.runId}-${s.runAttempt}`}>
+                    <td>
+                      <Link to={`/runs/${s.runId}/${s.runAttempt}`}>
+                        #{s.runId} · tentativa {s.runAttempt}
+                      </Link>
+                    </td>
+                    <td>
+                      <Status status={s.outcome} />
+                    </td>
+                    <td>{s.environment}</td>
+                    <td>{date(s.startedAt)}</td>
+                    <td>{duration(s.durationMs)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty>Nenhum resumo no período selecionado.</Empty>
+        )}
+      </section>
+    </>
+  );
+}
+function Schedules() {
+  const { session } = useSession();
+  return (
+    <>
+      <PageTitle
+        title="Agendamentos"
+        subtitle="Configuração declarativa, versionada e auditável."
+      />
+      <section className="panel prose">
+        <CalendarClock size={30} />
+        <h2>Nenhuma execução automática da Natura</h2>
+        <p>
+          Os testes públicos são acionados manualmente para controlar acessos e
+          consumo. A reconciliação também começa manual e pode ser agendada após
+          revisão de custos.
+        </p>
+        <p>
+          Para configurar um cron, faça uma alteração revisada no workflow. O
+          GitHub pode atrasar execuções agendadas.
+        </p>
+        <External
+          href={`https://github.com/${session.client.owner}/${session.client.repo}/tree/${session.defaultBranch}/.github/workflows`}
+        >
+          Ver workflows versionados
+        </External>
+      </section>
+    </>
+  );
+}
+function SettingsPage() {
+  const { session, logout } = useSession();
+  return (
+    <>
+      <PageTitle
+        title="Configurações"
+        subtitle="Conexão, captura e operação da plataforma."
+      />
+      <section className="panel prose">
+        <h2>Sua conexão</h2>
+        <p>
+          {session.login} · {session.client.owner}/{session.client.repo}
+        </p>
+        <p>
+          Token em memória; sem persistência local. Sair limpa o estado do
+          painel, mas não revoga o PAT no GitHub.
+        </p>
+        <button onClick={logout}>
+          <LogOut size={16} />
+          Sair e limpar sessão
+        </button>
+        <h2>Política atual</h2>
+        <p>
+          Polling ativo: 12 segundos, pausado em segundo plano e offline pelo
+          cliente de consultas. Evidência padrão: vídeos, screenshots e traces
+          preservados em falhas.
+        </p>
+        <p>
+          Retenção proposta: resultado 90 dias; falhas e relatório 15; sucesso
+          3. Os workflows aplicam o limite permitido e a API informa a data
+          efetiva de expiração.
+        </p>
+        <p>
+          Actions write permite executar, cancelar e gerenciar Actions segundo
+          suas permissões. A interface não substitui a autorização do GitHub.
+        </p>
+        <External
+          href={`https://github.com/${session.client.owner}/${session.client.repo}/blob/${session.defaultBranch}/docs/operations.md`}
+        >
+          Abrir manual de operação
+        </External>
+      </section>
+    </>
+  );
+}
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+});
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
+  function logout() {
+    session?.client.clear();
+    queryClient.clear();
+    setPending(null);
+    sessionStorage.removeItem('qa-session');
+    setSession(null);
+  }
+  return (
+    <QueryClientProvider client={queryClient}>
+      <HashRouter>
+        {session ? (
+          <Context.Provider value={{ session, logout, pending, setPending }}>
+            <Shell />
+          </Context.Provider>
+        ) : (
+          <Routes>
+            <Route
+              path="*"
+              element={
+                <Connect
+                  onConnect={(s) => {
+                    queryClient.clear();
+                    setSession(s);
+                    if (
+                      !window.location.hash ||
+                      window.location.hash === '#/connect'
+                    )
+                      window.location.hash = '/';
+                  }}
+                />
+              }
+            />
+          </Routes>
+        )}
+      </HashRouter>
+    </QueryClientProvider>
+  );
+}
