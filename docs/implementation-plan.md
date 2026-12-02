@@ -13,3 +13,11 @@ A implementação inicial está registrada em validation-report.md. Esta revisã
 | 7     | Conferir publicação e registrar resultados             | Site acessível e conexão real conferida sem registrar credenciais; resultado em implementation-status.md      |
 
 Não adicionar serviços externos nem tentar evitar detecção/revogação de credenciais pelo GitHub. Não executar Natura automaticamente em push/PR ou ao publicar o painel.
+
+## Correção das abas de evidências
+
+1. Conferir modo, resumo e artifacts da execução 46996520179, sem executar novos casos.
+2. Reproduzir os cliques e o download no Pages; identificar o destino bloqueado pela CSP sem registrar URLs assinadas.
+3. Permitir o storage de artifacts documentado pelo GitHub, carregar o pacote ao abrir cada aba, acumular pacotes de aprovação/falha e mostrar estados explícitos.
+4. Explicar a importação local de ZIP e preservar limites de tamanho/assinatura/execução/tentativa.
+5. Rodar pnpm verify, publicar por PR e conferir screenshot, vídeo, trace e importação usando os artifacts existentes. Não criar suites de testes do projeto.

@@ -34,7 +34,15 @@ Validação local desta revisão: pnpm install --frozen-lockfile, pnpm verify (l
 
 Download direto autenticado de artifacts e operações de escrita não foram exercitados nesta revisão. A conferência do navegador validou conexão e leitura reais; importação local de ZIP permanece disponível.
 
-## Resultados anteriores
+## Correção das abas de evidências — em andamento
+
+Execução investigada: [46996520179](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46996520179), tentativa 1, modo complete e resultado passed. O resumo e o ZIP original qa-success-a1 confirmam PNG de 931.427 bytes, WebM de 282.523 bytes e trace de 5.835.343 bytes, sem omissões. Há também qa-result-a1 e qa-report-a1. A captura funcionou.
+
+Reprodução no Pages: clicar Screenshots não fez requisição de download; o botão Carregar ZIP encontrou bloqueio de CSP no redirecionamento para productionresultssa30.blob.core.windows.net. A política permitia api.github.com e githubusercontent.com, mas não o storage usado pelo próprio Actions. Com apenas a política proposta aplicada à página de diagnóstico, o download real e o preview PNG funcionaram sem mocks de dados/autenticação ou alteração da segurança do navegador.
+
+Correção implementada: abrir a aba carrega automaticamente os pacotes das roles necessárias; pacotes carregados são acumulados, trocas de execução/tentativa limpam o estado e estados vazios/erros têm explicação. CSP inclui https://*.blob.core.windows.net, documentado pelo GitHub para artifacts. Importar ZIP continua local e valida run/attempt, manifest, assinatura e limites. Validação estática, publicação e conferência no Pages pendentes. Nenhum caso Natura novo foi executado.
+
+## Resultados da implementação inicial
 
 A implementação inicial entregou catálogo automático, seleção segura, monitoramento/cancelamento/rerun, histórico paginado e métricas, artifacts com retenção e importação local de ZIP. Os três casos Natura passaram no Actions: home e detalhe em 46940866916; busca em 46942649780.
 

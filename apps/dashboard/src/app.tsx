@@ -1225,6 +1225,10 @@ function BlobPreview({
   );
 }
 function RunDetails() {
+  const { id, attempt } = useParams();
+  return <RunDetailsContent key={`${id}-${attempt}`} />;
+}
+function RunDetailsContent() {
   const { id = '', attempt: attemptValue = '1' } = useParams();
   const attempt = Number(attemptValue);
   const [parameters] = useSearchParams();
@@ -1271,6 +1275,32 @@ function RunDetails() {
         ? 'Cancelamento confirmado pelo GitHub.'
         : 'Execução finalizada; confira o estado retornado pelo GitHub.'
       : action;
+  function appendEvidence(next: ImportedEvidence) {
+    setImported((current) => {
+      if (!current) return next;
+      const files = new Map(
+        current.manifest.files.map((file) => [file.id, file]),
+      );
+      for (const file of next.manifest.files) files.set(file.id, file);
+      return {
+        manifest: {
+          ...next.manifest,
+          files: [...files.values()],
+          omitted: [
+            ...new Set([...current.manifest.omitted, ...next.manifest.omitted]),
+          ],
+        },
+        files: new Map([...current.files, ...next.files]),
+      };
+    });
+  }
+  function downloadError(cause: unknown) {
+    return cause instanceof GitHubError && cause.status === 0
+      ? new Error(
+          'O navegador não conseguiu baixar as evidências. Use “Abrir no GitHub”, baixe o ZIP de evidências e selecione “Importar ZIP” nesta página.',
+        )
+      : cause;
+  }
   async function perform(kind: 'cancel' | 'rerun' | 'rerun-failed-jobs') {
     if (
       !window.confirm(
@@ -1302,7 +1332,7 @@ function RunDetails() {
     abort.current?.abort();
     abort.current = new AbortController();
     try {
-      setImported(
+      appendEvidence(
         await importEvidence(blob, id, attempt, abort.current.signal),
       );
     } catch (e) {
@@ -1328,13 +1358,12 @@ function RunDetails() {
         a.download = 'playwright-report.zip';
         a.click();
         setTimeout(() => URL.revokeObjectURL(u), 1000);
-      } else await load(blob);
-    } catch {
-      setError(
-        new Error(
-          'Download direto indisponível (CORS, rede ou expiração). Abra a execução no GitHub, baixe o ZIP e importe neste dispositivo.',
-        ),
-      );
+      } else
+        appendEvidence(
+          await importEvidence(blob, id, attempt, abort.current.signal),
+        );
+    } catch (e) {
+      setError(downloadError(e));
     } finally {
       setBusy(false);
     }
@@ -1348,6 +1377,61 @@ function RunDetails() {
       Trace: 'trace',
     } as Record<string, string>
   )[tab];
+  async function openTab(nextTab: string) {
+    setTab(nextTab);
+    const nextKind = (
+      {
+        Logs: 'log',
+        Screenshots: 'screenshot',
+        Vídeos: 'video',
+        Trace: 'trace',
+      } as Record<string, string>
+    )[nextTab];
+    if (!nextKind) return;
+    setBusy(true);
+    setError(null);
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    try {
+      const available = artifacts.data ?? (await artifacts.refetch()).data;
+      const roles = new Set<string>(
+        result?.tests
+          .flatMap((test) => test.evidence ?? [])
+          .filter((file) => file.kind === nextKind)
+          .map((file) => file.artifactRole),
+      );
+      const loadedRoles = new Set<string>(
+        imported?.manifest.files.map((file) => file.artifactRole),
+      );
+      for (const artifact of available ?? []) {
+        const role = artifact.name.match(
+          /^qa-(result|failures|success)-a/,
+        )?.[1];
+        if (!role || artifact.expired || loadedRoles.has(role)) continue;
+        if (result && !result.partial && !roles.has(role)) continue;
+        if (nextKind !== 'log' && role === 'result') continue;
+        const blob = await session.client.downloadArtifact(
+          artifact.id,
+          controller.signal,
+        );
+        const evidence = await importEvidence(
+          blob,
+          id,
+          attempt,
+          controller.signal,
+        );
+        if (controller.signal.aborted) return;
+        appendEvidence(evidence);
+      }
+    } catch (e) {
+      if (!controller.signal.aborted) setError(downloadError(e));
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  const visibleFiles =
+    imported?.manifest.files.filter((file) => file.kind === kind) ?? [];
   return (
     <>
       <PageTitle
@@ -1404,7 +1488,8 @@ function RunDetails() {
               key={t}
               role="tab"
               aria-selected={tab === t}
-              onClick={() => setTab(t)}
+              disabled={busy}
+              onClick={() => void openTab(t)}
             >
               {t}
             </button>
@@ -1526,9 +1611,13 @@ function RunDetails() {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h2>Evidências da tentativa {attempt}</h2>
+            <h2>
+              {kind ? tab : 'Evidências'} da tentativa {attempt}
+            </h2>
             <p className="muted">
-              ZIPs são processados neste dispositivo; limite de 64 MiB.
+              {kind
+                ? 'Os arquivos desta aba são carregados automaticamente ao abri-la.'
+                : 'Abra Screenshots, Vídeos ou Trace para carregar as evidências.'}
             </p>
           </div>
           <label className="button upload">
@@ -1551,10 +1640,18 @@ function RunDetails() {
             artifacts.data.map((a) => (
               <div className="artifact" key={a.id}>
                 <div>
-                  <strong>{a.name}</strong>
+                  <strong>
+                    {a.name.startsWith('qa-success-')
+                      ? 'Evidências dos testes aprovados'
+                      : a.name.startsWith('qa-failures-')
+                        ? 'Evidências dos testes com falha'
+                        : a.name.startsWith('qa-report-')
+                          ? 'Relatório HTML do Playwright'
+                          : 'Resumo da execução'}
+                  </strong>
                   <small>
-                    {(a.size_in_bytes / 1024).toFixed(1)} KiB · expira{' '}
-                    {date(a.expires_at)}
+                    {a.name} · {(a.size_in_bytes / 1024).toFixed(1)} KiB ·
+                    expira {date(a.expires_at)}
                   </small>
                 </div>
                 {a.expired ? (
@@ -1583,9 +1680,12 @@ function RunDetails() {
           )}
         </div>
         <p className="panel-description muted">
-          Se o navegador bloquear o download por CORS, use “Abrir no GitHub”,
-          baixe um artifact e importe o ZIP. Relatório HTML: descompacte e abra
-          com <code>pnpm exec playwright show-report pasta</code>.
+          “Importar ZIP” abre neste dispositivo um pacote de evidências baixado
+          do GitHub; nenhum arquivo é enviado a um servidor. Use essa opção se o
+          download automático falhar. Escolha qa-success-a{attempt} para testes
+          aprovados ou qa-failures-a{attempt} para falhas. Limite: 64 MiB.
+          Relatório HTML: descompacte e abra com{' '}
+          <code>pnpm exec playwright show-report pasta</code>.
         </p>
         {busy && (
           <p className="notice" role="status">
@@ -1601,27 +1701,30 @@ function RunDetails() {
               : ''}
           </p>
         )}
-        {imported?.manifest.files
-          .filter((f) => !kind || f.kind === kind)
-          .map((f) => {
-            const blob = imported.files.get(f.id);
-            return blob ? (
-              <BlobPreview
-                key={f.id}
-                blob={blob}
-                kind={f.kind}
-                name={f.relativePath}
-              />
-            ) : null;
-          })}
-        {kind &&
-          imported &&
-          !imported.manifest.files.some((f) => f.kind === kind) && (
-            <Empty>
-              Este ZIP não contém {tab.toLowerCase()}. Importe o artifact da
-              role correspondente.
-            </Empty>
-          )}
+        {visibleFiles.map((f) => {
+          const blob = imported?.files.get(f.id);
+          return blob ? (
+            <BlobPreview
+              key={f.id}
+              blob={blob}
+              kind={f.kind}
+              name={f.relativePath}
+            />
+          ) : null;
+        })}
+        {kind && !busy && !visibleFiles.length && (
+          <Empty>
+            {error
+              ? 'As evidências ainda não puderam ser carregadas. Confira o aviso acima ou importe o ZIP baixado do GitHub.'
+              : result?.evidenceMode === 'economic' && kind !== 'log'
+                ? 'Esta execução usou o modo econômico, sem screenshot, vídeo ou trace.'
+                : imported
+                  ? `Os pacotes carregados não contêm ${tab.toLowerCase()}. Confira as evidências de aprovação e de falha.`
+                  : run.data?.status !== 'completed'
+                    ? 'Aguardando a execução publicar as evidências.'
+                    : `Nenhum arquivo de ${tab.toLowerCase()} disponível nesta tentativa. Confira o modo de captura e a lista de pacotes.`}
+          </Empty>
+        )}
       </section>
     </>
   );
