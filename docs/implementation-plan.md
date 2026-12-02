@@ -1,21 +1,15 @@
 # Plano de implementação
 
-Fonte: [especificação](../QA-AUTOMATION-SPEC.md). Execução em ordem; bloqueios externos serão registrados sem impedir tarefas independentes.
+A implementação inicial está registrada em validation-report.md. Esta revisão atende à solicitação explícita do usuário de 02/12/2026 e prevalece sobre o escopo original de autenticação individual e testes do projeto.
 
-| Fase | Tarefas / dependências                           | Arquivos                                     | Aceite                                             |
-| ---- | ------------------------------------------------ | -------------------------------------------- | -------------------------------------------------- |
-| 00   | Inventário, CLI, decisão de privacidade          | docs, .gitignore                             | gh autenticado, pasta isolada, plano registrado    |
-| 01   | Workspaces, contratos, ferramentas, CI           | package.json, packages/shared, configurações | install frozen, lint, types, testes, build         |
-| 02   | Descoberta sem rede, seleção segura, fixture     | automation/reporters, scripts, fixtures      | catálogo exato; fixture passa/falha de verdade     |
-| 03   | Inspecionar Natura, implementar três fluxos      | automation/tests/natura, pages               | tentativa limitada real e locators documentados    |
-| 04   | Motor Actions, artifacts, publicação concorrente | workflows, scripts/data                      | dispatch real; resumo e retenção verificados       |
-| 05   | Verificar Pages, ZIP real, CORS                  | docs/operations, parser                      | restrição de plano explícita; importação funcional |
-| 06   | SPA, token em memória, API e catálogo            | apps/dashboard                               | conexão e lista via E2E determinístico             |
-| 07   | Dispatch, polling, cancelamento e rerun          | dashboard/features                           | correlação UUID e tentativa correta                |
-| 08   | Detalhes, ZIP, mídia, logs e download            | dashboard/lib, components                    | ZIP real, estados de erro/expiração                |
-| 09   | Snapshot local; avaliar isolamento uploader      | automation/reporters                         | retries sem dupla contagem; fallback Actions       |
-| 10   | Histórico, índices, reconciliação e métricas     | scripts/reconcile, shared/status             | dados persistentes e concorrência testada          |
-| 11   | Agendamentos declarativos, UX final              | schedules, dashboard/styles                  | Natura sem cron; desktop e mobile                  |
-| 12   | Revisão, deploy elegível, handoff                | docs, README, CI                             | checks reais e limitações documentadas             |
+| Etapa | Alteração                                              | Critério de conclusão                                                                                         |
+| ----- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| 1     | Conferir environment, secret e proteção da main com gh | Secret presente e branch main permitida, sem expor seu valor                                                  |
+| 2     | Injetar QA_DASHBOARD_TOKEN no build do Pages           | Build na main usa environment github-pages, falha se faltar secret e não imprime credencial                   |
+| 3     | Conectar automaticamente no frontend                   | Conexão compartilhada no build publicado; saída/reconexão coerentes; modo manual sem token local              |
+| 4     | Remover todos os testes internos                       | Apenas packages/automation/tests conserva casos; remover fixtures, configs, scripts e dependências exclusivas |
+| 5     | Ajustar CI, deploy, documentação e lockfile            | Lint, formato, tipos, build, catálogo, actionlint e audit, sem executar testes                                |
+| 6     | Publicar por branch/PR e acompanhar Pages              | Check verify aprovado, merge sem alterar proteção e deploy concluído                                          |
+| 7     | Conferir publicação e registrar resultados             | Site acessível e conexão real conferida sem registrar credenciais; resultado em implementation-status.md      |
 
-Commits por etapa funcional. Não executar Natura em push/PR nem publicar código privado em repositório público.
+Não adicionar serviços externos nem tentar evitar detecção/revogação de credenciais pelo GitHub. Não executar Natura automaticamente em push/PR ou ao publicar o painel.

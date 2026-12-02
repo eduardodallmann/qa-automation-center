@@ -3,7 +3,6 @@ for (const script of [
   'lint',
   'format:check',
   'typecheck',
-  'test',
   'build',
   'qa:catalog',
   'workflows:check',

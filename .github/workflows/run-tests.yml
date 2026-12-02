@@ -39,12 +39,6 @@ on:
         description: SHA do catálogo; opcional no CLI
         required: false
         type: string
-      fixture:
-        description: Validação controlada sem visitar Natura
-        required: true
-        type: choice
-        default: none
-        options: [none, success, failure, slow, flaky]
 permissions:
   contents: read
 jobs:
@@ -79,7 +73,6 @@ jobs:
           QA_MAX_FILE_MB: ${{ vars.QA_MAX_FILE_MB || '50' }}
           QA_MAX_RUN_MB: ${{ vars.QA_MAX_RUN_MB || '100' }}
           QA_CATALOG_SHA: ${{ inputs.catalog_sha }}
-          QA_FIXTURE: ${{ inputs.fixture }}
       - name: Preservar diagnóstico de setup
         if: always()
         run: pnpm exec tsx scripts/finalize.ts

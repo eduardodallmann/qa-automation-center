@@ -19,7 +19,6 @@ export function options(args: string[]) {
         '--environment',
         '--browser',
         '--evidence',
-        '--fixture',
       ].includes(flag) ||
       !args[i + 1] ||
       parsed[flag] !== undefined
@@ -43,17 +42,8 @@ export function testEnvironment(env: NodeJS.ProcessEnv) {
     ),
   );
 }
-export function fixtureSelection(input: string) {
-  if (input === '' || input === 'none') return '';
-  if (!['success', 'failure', 'slow', 'flaky'].includes(input))
-    throw new Error('Fixture inválida');
-  return input;
-}
 function main() {
   const opts = options(process.argv.slice(2));
-  const fixture = fixtureSelection(
-    opts['--fixture'] ?? process.env.QA_FIXTURE ?? '',
-  );
   const selectionType = opts['--test']
     ? 'test'
     : opts['--suite']
@@ -89,12 +79,11 @@ function main() {
     JSON.stringify({
       ...request,
       sourceSha: catalog.sourceSha,
-      fixture: fixture || null,
-      selectedIds: fixture ? ['pipeline-fixture'] : selected.map((t) => t.id),
+      selectedIds: selected.map((t) => t.id),
     }),
   );
   console.log(
-    `Executando ${fixture ? 'fixture ' + fixture : selected.length + ' caso(s)'}; evidência ${request.evidenceMode}`,
+    `Executando ${selected.length} caso(s); evidência ${request.evidenceMode}`,
   );
   const child = spawnSync(
     process.execPath,
@@ -106,16 +95,13 @@ function main() {
       '--project',
       request.browser,
       '--grep',
-      selectionPattern(
-        fixture ? ['pipeline-fixture'] : selected.map((t) => t.id),
-      ),
+      selectionPattern(selected.map((t) => t.id)),
     ],
     {
       stdio: 'inherit',
       shell: false,
       env: {
         ...testEnvironment(process.env),
-        QA_FIXTURE: fixture,
         QA_ENVIRONMENT: request.environment,
         QA_BROWSER: request.browser,
         QA_OUTPUT: output,

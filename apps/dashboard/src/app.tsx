@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useMemo,
+  useCallback,
   type ReactNode,
   type FormEvent,
 } from 'react';
@@ -64,7 +65,11 @@ type Session = {
   login: string;
   defaultBranch: string;
   key: string;
+  shared: boolean;
 };
+const sharedToken = (import.meta.env.VITE_QA_DASHBOARD_TOKEN ?? '').trim();
+const dashboardOwner = import.meta.env.VITE_QA_OWNER ?? 'eduardodallmann';
+const dashboardRepo = import.meta.env.VITE_QA_REPO ?? 'qa-automation-center';
 type Pending = { uuid: string; message: string };
 const Context = createContext<{
   session: Session;
@@ -173,9 +178,54 @@ function PageTitle({
     </div>
   );
 }
-function Connect({ onConnect }: { onConnect: (s: Session) => void }) {
+function Connect({
+  onConnect,
+  autoConnect,
+}: {
+  onConnect: (s: Session) => void;
+  autoConnect: boolean;
+}) {
   const [error, setError] = useState<unknown>();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(Boolean(sharedToken && autoConnect));
+  const [attempt, setAttempt] = useState(autoConnect ? 1 : 0);
+  useEffect(() => {
+    if (!sharedToken || !attempt) return;
+    let active = true;
+    let accepted = false;
+    let client: GitHubClient | undefined;
+    async function connect() {
+      try {
+        client = new GitHubClient(sharedToken, dashboardOwner, dashboardRepo);
+        const result = await client.connect();
+        if (!active) return;
+        accepted = true;
+        onConnect({
+          client,
+          login: result.login,
+          defaultBranch: result.defaultBranch,
+          key: crypto.randomUUID(),
+          shared: true,
+        });
+      } catch (e) {
+        client?.clear();
+        if (active)
+          setError(
+            e instanceof GitHubError && e.status === 401
+              ? new Error(
+                  'A conexão compartilhada expirou ou foi revogada. Avise o responsável pelo painel.',
+                )
+              : e,
+          );
+      } finally {
+        if (active) setBusy(false);
+      }
+    }
+    void connect();
+    return () => {
+      active = false;
+      if (!accepted) client?.clear();
+    };
+  }, [attempt, onConnect]);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -196,6 +246,7 @@ function Connect({ onConnect }: { onConnect: (s: Session) => void }) {
         login: result.login,
         defaultBranch: result.defaultBranch,
         key: crypto.randomUUID(),
+        shared: false,
       });
     } catch (e) {
       client?.clear();
@@ -217,65 +268,90 @@ function Connect({ onConnect }: { onConnect: (s: Session) => void }) {
         <div className="security-icon">
           <ShieldCheck size={28} />
         </div>
-        <h1>Conecte seu repositório</h1>
+        <h1>
+          {sharedToken
+            ? 'Acesse o painel de testes'
+            : 'Conecte seu repositório'}
+        </h1>
         <p>
-          Acompanhe testes, execuções e evidências com sua identidade do GitHub.
+          {sharedToken
+            ? 'Acompanhe testes, execuções e evidências sem configurar uma conta.'
+            : 'Acompanhe testes, execuções e evidências com sua identidade do GitHub.'}
         </p>
-        <form onSubmit={submit}>
-          <div className="form-grid">
-            <label>
-              Owner
-              <input
-                name="owner"
-                defaultValue="eduardodallmann"
-                required
-                autoComplete="off"
-              />
-            </label>
-            <label>
-              Repositório
-              <input
-                name="repo"
-                defaultValue="qa-automation-center"
-                required
-                autoComplete="off"
-              />
-            </label>
-          </div>
-          <label>
-            Token pessoal do GitHub
-            <input
-              name="token"
-              type="password"
-              required
-              autoComplete="off"
-              placeholder="Fine-grained personal access token"
-            />
-          </label>
-          <p className="muted">
-            Acesso ao repositório: Contents leitura e Actions leitura. Para
-            executar, cancelar ou reexecutar, Actions leitura e escrita. Uma
-            conexão válida não comprova permissão de escrita.
-          </p>
-          <ErrorMessage error={error} />
-          <button className="primary full" disabled={busy}>
-            {busy ? 'Verificando conexão…' : 'Testar e conectar'}
-          </button>
-        </form>
-        <a
-          href="https://github.com/settings/personal-access-tokens/new"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Criar token fine-grained <ExternalLink size={14} />
-        </a>
-        <div className="privacy">
-          <ShieldCheck size={16} />
-          <span>
-            Seu token fica somente na memória desta aba. Fechar ou sair encerra
-            a sessão local.
-          </span>
-        </div>
+        {sharedToken ? (
+          <>
+            <ErrorMessage error={error} />
+            <button
+              className="primary full"
+              disabled={busy}
+              onClick={() => {
+                setError(null);
+                setBusy(true);
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {busy ? 'Conectando…' : 'Conectar ao painel'}
+            </button>
+          </>
+        ) : (
+          <>
+            <form onSubmit={submit}>
+              <div className="form-grid">
+                <label>
+                  Owner
+                  <input
+                    name="owner"
+                    defaultValue={dashboardOwner}
+                    required
+                    autoComplete="off"
+                  />
+                </label>
+                <label>
+                  Repositório
+                  <input
+                    name="repo"
+                    defaultValue={dashboardRepo}
+                    required
+                    autoComplete="off"
+                  />
+                </label>
+              </div>
+              <label>
+                Token pessoal do GitHub
+                <input
+                  name="token"
+                  type="password"
+                  required
+                  autoComplete="off"
+                  placeholder="Fine-grained personal access token"
+                />
+              </label>
+              <p className="muted">
+                Acesso ao repositório: Contents leitura e Actions leitura. Para
+                executar, cancelar ou reexecutar, Actions leitura e escrita. Uma
+                conexão válida não comprova permissão de escrita.
+              </p>
+              <ErrorMessage error={error} />
+              <button className="primary full" disabled={busy}>
+                {busy ? 'Verificando conexão…' : 'Testar e conectar'}
+              </button>
+            </form>
+            <a
+              href="https://github.com/settings/personal-access-tokens/new"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Criar token fine-grained <ExternalLink size={14} />
+            </a>
+            <div className="privacy">
+              <ShieldCheck size={16} />
+              <span>
+                Seu token fica somente na memória desta aba. Fechar ou sair
+                encerra a sessão local.
+              </span>
+            </div>
+          </>
+        )}
       </section>
       <p className="connect-foot">
         Sem backend próprio · Playwright + GitHub Actions
@@ -1762,8 +1838,9 @@ function SettingsPage() {
           {session.login} · {session.client.owner}/{session.client.repo}
         </p>
         <p>
-          Token em memória; sem persistência local. Sair limpa o estado do
-          painel, mas não revoga o PAT no GitHub.
+          {session.shared
+            ? 'Conexão compartilhada desta instalação. Sair encerra a sessão nesta aba; recarregar o painel conecta novamente.'
+            : 'Token em memória; sem persistência local. Sair limpa o estado do painel, mas não revoga o PAT no GitHub.'}
         </p>
         <button onClick={logout}>
           <LogOut size={16} />
@@ -1799,10 +1876,18 @@ const queryClient = new QueryClient({
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
+  const [autoConnect, setAutoConnect] = useState(true);
+  const onConnect = useCallback((s: Session) => {
+    queryClient.clear();
+    setSession(s);
+    if (!window.location.hash || window.location.hash === '#/connect')
+      window.location.hash = '/';
+  }, []);
   function logout() {
     session?.client.clear();
     queryClient.clear();
     setPending(null);
+    setAutoConnect(false);
     sessionStorage.removeItem('qa-session');
     setSession(null);
   }
@@ -1818,17 +1903,7 @@ export default function App() {
             <Route
               path="*"
               element={
-                <Connect
-                  onConnect={(s) => {
-                    queryClient.clear();
-                    setSession(s);
-                    if (
-                      !window.location.hash ||
-                      window.location.hash === '#/connect'
-                    )
-                      window.location.hash = '/';
-                  }}
-                />
+                <Connect onConnect={onConnect} autoConnect={autoConnect} />
               }
             />
           </Routes>

@@ -1,48 +1,35 @@
 # Estado da implementação
 
-Atualizado em 02/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center. Código e workflows implementados; evidências detalhadas em [validation-report.md](validation-report.md).
+Atualizado em 02/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center.
 
-| Fase | Estado | Entrega e validação                                                                                                                                    |
-| ---- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 00   | done   | inventário, conta eduardodallmann, repo criado e Pages configurado pelo gh                                                                             |
-| 01   | done   | workspaces, versões fixadas/lockfile, contratos, lint/types/unitários/build e CI                                                                       |
-| 02   | done   | discovery real com 3 IDs, seleção segura, fixtures success/failure/flaky/slow e reporter                                                               |
-| 03   | done   | os três casos Natura passaram localmente e no Actions; busca aprovada em 46942649780 após corrigir o diálogo real                                      |
-| 04   | done   | dispatch real, artifacts por role/attempt, bootstrap orphan, finalização isolada e persistência CAS                                                    |
-| 05   | done   | Pages HTTP 200 no Chromium; ZIP real Actions importado com PNG/WebM/trace; autenticação real por PAT e download direto autenticado dependem do usuário |
-| 06   | done   | SPA React, token em memória, REST tipado, catálogo automático e leitura pública real; conexão E2E                                                      |
-| 07   | done   | seleção, confirmação, UUID, polling, cancelamento e rerun; attempts 1 e 2 persistidos no GitHub                                                        |
-| 08   | done   | ZIP limitado, previews, logs, trace/report download, expiração e CORS; E2E desktop/mobile e ZIP Actions real                                           |
-| 09   | done   | snapshots locais atômicos e progresso nativo; uploader remoto desligado para isolar credencial                                                         |
-| 10   | done   | histórico, índices mensais paginados, projeções leves e orçamento; métricas, CAS real concorrente, cancelamento parcial reparado e rebuild real        |
-| 11   | done   | tela declarativa de agendamentos; nenhum cron Natura; responsividade, teclado e dialogs verificados                                                    |
-| 12   | done   | deploy Pages, revisão, relatório final e proteção da main; testes autenticados com PAT pessoal ficam explicitamente a cargo do usuário                 |
+## Escopo atual autorizado
 
-## Resultados
+- Toda a infraestrutura continua no GitHub: Pages, Actions, API e artifacts.
+- O usuário cadastrou QA_DASHBOARD_TOKEN no environment github-pages e autorizou conexão automática com esse PAT no JavaScript público. Permissões informadas: somente este repositório, Contents leitura e Actions escrita. Não há autenticação individual nem promessa de sigilo/detecção evitada.
+- Foram removidos os unitários de todos os pacotes/scripts, E2E do dashboard, fixtures de pipeline, scripts de validação dessas suites e dependências exclusivas. Os únicos testes mantidos são os três casos reais Natura que o dashboard executa sob demanda.
+- CI e deploy deixam de executar testes; mantêm verificações estáticas, build e descoberta de catálogo sem acessar o alvo. A main continua protegida por PR e check verify.
 
-- Gates locais: instalação frozen, lint, formato, TypeScript, unitários, build, descoberta, actionlint e audit executados. Últimos números em validation-report.md.
-- E2E: 18/18 em desktop/mobile, incluindo paginação mensal e vídeo WebM produzido por browser.
-- GitHub: CI e deploy aprovados; fixtures success/failure/flaky com resultados reais; retenção 90/15/3/15 conferida por expires_at.
-- Cancelamento 46936576411 confirmado e reconciliado como cancelled/partial, com counts null.
-- Rerun 46935473038 concluiu na tentativa 2; tentativas 1 e 2 preservadas no histórico.
-- Concorrência real: dois writers preservados; validação 894b94ef-4973-476e-a55e-e059d36c6286. Sem force push.
+## Alterações em andamento
 
-## Decisões e limites
+| Entrega                                                                      | Estado                                                                  |
+| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Conferir secret e política do environment                                    | done: QA_DASHBOARD_TOKEN presente; somente main permitida               |
+| Build usar environment github-pages e injetar secret apenas no step de build | implementado; actionlint aprovado, publicação pendente                  |
+| Conexão automática, reconexão após erro e saída sem loop                     | implementado; lint/tipos/build aprovados, conferência no Pages pendente |
+| Manter conexão manual em builds locais sem token                             | build local sem token aprovado                                          |
+| Remover suites internas, fixtures, comandos e dependências                   | done: lockfile frozen e checks aprovados; 71 pacotes removidos          |
+| PR, merge pela proteção existente e publicação no Pages                      | pendente                                                                |
 
-Repositório inicialmente privado, depois público por autorização explícita do usuário para Pages. Não adicionar dados internos. GitHub é toda a infraestrutura; nenhum faturamento/política organizacional alterado. Secret scanning e push protection ativados; Dependabot configurado.
+## Resultados anteriores
 
-PAT do CLI nunca foi transferido à SPA. Token individual só em memória. Teste de browser em Pages simulou somente /user, retirou a credencial fictícia das demais chamadas e leu dados públicos reais pela API. Isso comprova shell, API pública/CORS e importação, não autenticação por PAT ou download direto autenticado de artifact.
+Validação local desta revisão: pnpm install --frozen-lockfile, pnpm verify (lint, formato, TypeScript, build, catálogo de três casos, actionlint e revisão de arquivos versionados) e pnpm audit --audit-level high aprovados. Nenhuma suite interna nem caso Natura foi executado.
 
-Progresso remoto detalhado permanece desativado por decisão de isolamento: tokens de escrita somente nos jobs separados. Snapshot local não substitui resultado oficial de Actions.
+A implementação inicial entregou catálogo automático, seleção segura, monitoramento/cancelamento/rerun, histórico paginado e métricas, artifacts com retenção e importação local de ZIP. Os três casos Natura passaram no Actions: home e detalhe em 46940866916; busca em 46942649780.
 
-Incidente Actions/Webhooks confirmado no GitHub Status durante a sessão; houve atraso de fila e visibilidade eventual de runs. Não foram duplicados dispatches ambíguos. Cancelamento e rerun foram acompanhados até conclusão.
+As 88 verificações unitárias, 18 E2E e fixtures de pipeline descritas em validation-report.md registram a validação inicial. Essas suites foram removidas e não constituem gates atuais. O histórico persistente de execuções/evidências anteriores não foi apagado.
 
-## Entrega e operação
+## Operação
 
-Implementação concluída. Gates locais: 88 unitários, 18 E2E desktop/mobile, lint/types/build/catalog/actionlint/security; cobertura acima de 90% branches nos módulos medidos. Três casos Natura com aprovação real no Actions (home e detalhe em 46940866916; busca em 46942649780).
+Painel: https://eduardodallmann.github.io/qa-automation-center/ . Atualizar o secret exige novo deploy; revogar o PAT anterior invalida também as cópias em bundles antigos. O token do CLI nunca é transferido à SPA. GITHUB_TOKEN permanece isolado dos processos Playwright; publicação de resumos usa jobs separados.
 
-Painel: https://eduardodallmann.github.io/qa-automation-center/ . Para uso, digitar PAT individual na tela; Contents leitura e Actions leitura/escrita para operadores. Não enviar credencial ao agente. Download direto autenticado via browser permanece sem prova com PAT; importação de ZIP real está comprovada.
-
-main protegida ao concluir o provisionamento: PR, CI verify obrigatório, sem aprovação externa obrigatória (0 reviews), sem force push/deleção. qa-data continua sob writers de workflows confiáveis. Novas alterações devem usar branch/PR; não relaxar proteção para fazer push.
-
-Próximo passo do usuário: conectar com seu PAT e operar os testes. Não há requisito de backend, serviço adicional ou faturamento para esse passo. Status dos runs e comandos de recuperação completos no relatório e manual.
+Sem infraestrutura externa, alteração de faturamento ou relaxamento da proteção da main. Progresso remoto detalhado continua desativado; progresso nativo de Actions é a fonte operacional. Downloads de artifacts continuam sujeitos a CORS; importação local de ZIP permanece disponível.

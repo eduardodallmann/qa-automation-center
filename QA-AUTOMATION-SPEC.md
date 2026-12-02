@@ -1,5 +1,17 @@
 # QA Automation Center — Especificação de implementação (SDD)
 
+## Revisão de escopo autorizada em 02/12/2026
+
+Esta revisão prevalece sobre os requisitos originais abaixo que entrarem em conflito:
+
+- Infraestrutura exclusivamente GitHub, sem serviço externo.
+- O usuário cadastrou `QA_DASHBOARD_TOKEN` nos secrets do environment `github-pages` e autorizou sua inclusão no build público. O painel publicado conecta automaticamente com esse PAT compartilhado, limitado ao repositório, Contents leitura e Actions escrita. Isso torna o token acessível no JavaScript; Environment secrets não o mantêm privado depois de incluído no site. Não tentar contornar detecção de credenciais ou garantir ausência de revogação.
+- Builds sem token mantêm a conexão manual para desenvolvimento local. O PAT autenticado no CLI nunca é transferido ao navegador.
+- Remover todos os testes do próprio projeto: unitários, E2E do painel, fixtures de pipeline e ferramentas/dependências exclusivas dessas suites. Manter apenas os testes de negócio que o dashboard executa, inicialmente os três casos Natura.
+- CI e deploy verificam lint, tipos, build e configurações; não executam os testes de negócio. Não recriar suites internas para satisfazer os critérios originais de qualidade.
+
+O restante do documento registra a especificação original. Comandos e critérios operacionais atuais estão no README, AGENTS.md e docs/implementation-status.md.
+
 **Status:** especificação para implementação integral pelo Codex  
 **Idioma da interface e documentação:** português do Brasil  
 **Infraestrutura permitida:** exclusivamente GitHub (Git, GitHub Actions, GitHub Pages, REST API, Actions Artifacts, Secrets e Variables).  

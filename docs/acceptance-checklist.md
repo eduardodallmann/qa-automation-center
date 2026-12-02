@@ -1,21 +1,16 @@
-# Checklist de aceite
+# Checklist do escopo atual
 
-Ver [relatório](validation-report.md) para comandos, resultados e URLs. Data: 02/12/2026.
+- [x] Environment github-pages contém QA_DASHBOARD_TOKEN e permite somente main.
+- [x] Build lê o secret pelo environment e o publica no JavaScript por autorização explícita do usuário.
+- [x] Frontend implementa conexão automática e reconexão; modo manual permanece sem token no build.
+- [x] Saída não inicia reconexão automática imediatamente.
+- [x] Unitários, E2E, fixtures de pipeline e dependências exclusivas removidos.
+- [x] Únicos testes mantidos: três casos Natura em packages/automation/tests, executados sob demanda.
+- [x] CI/deploy não executam testes; GITHUB_TOKEN não é disponibilizado ao Playwright.
+- [x] Instalação frozen, lint, formato, tipos, build, catálogo, actionlint e audit aprovados após a revisão.
+- [ ] PR aprovado pelo check verify e merge sem relaxar proteção da main.
+- [ ] Deploy concluído e conexão automática conferida no Pages.
+- [x] Documentado que o PAT fica público e que todas as operações usam a mesma identidade.
+- [x] Infraestrutura exclusivamente GitHub; sem promessa de evitar detecção/revogação do token.
 
-- [x] Instalação frozen em checkout limpo, lint, TypeScript, unitários, build, catálogo e actionlint.
-- [x] Repositório e qa-data provisionados; branch de dados iniciada sem parents, sem force push.
-- [x] Catálogo real com exatamente três IDs Natura e source SHA validado.
-- [x] Pages público autorizado e verificado em Chromium, HTTP 200.
-- [x] Dispatch real por gh, correlação UUID e seleção revalidada no checkout.
-- [x] Três casos Natura implementados, executados e aprovados localmente e em Actions, com falhas anteriores preservadas.
-- [x] Fixture failure comprova workflow failure, PNG/WebM/trace/log e resumo; success comprova economic; flaky comprova retries e complete.
-- [x] ZIP Actions real importado no Pages; PNG, vídeo e trace funcionam no fallback local.
-- [x] Retenções 90/15/3/15 conferidas na API; expiração e CORS simulado cobertos nos E2E; nenhum binário no Git.
-- [x] Cancelamento e rerun reais; duas tentativas persistidas, parcial cancelado reconciliado com counts null.
-- [x] Dois writers concorrentes reais sem perda; índices paginados/reconstruíveis e métricas verificadas.
-- [x] Documentação de token, Pages, adicionar teste, CLI/UI, manutenção e recuperação.
-- [x] Secret scanning, push protection, Dependabot e proteção de main no provisionamento final.
-- [ ] Conexão/dispatch/cancel/rerun reais pela SPA com PAT individual digitado pelo usuário.
-- [ ] Download direto autenticado de artifact pelo browser com PAT do usuário e verificação do storage/CORS nessa sessão autenticada.
-
-Os dois últimos itens dependem da credencial pessoal do operador. Não foi copiada a autenticação do CLI para a SPA. O fluxo tem testes controlados e fallback real comprovado; esses itens não são apresentados como validação autenticada concluída.
+Os resultados da implementação inicial, incluindo mídia de artifact real e execuções Natura, constam no relatório histórico validation-report.md. As suites internas citadas ali não são mais mantidas ou executadas.
