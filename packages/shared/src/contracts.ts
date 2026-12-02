@@ -105,10 +105,12 @@ export const summarySchema = z
     runAttempt: z.number().int().positive(),
     requestId: z.uuid(),
     sourceSha: sha,
-    selection: z.object({ type: selectionType, value: z.string().max(80) }),
-    environment: slug,
-    browser: slug,
-    evidenceMode,
+    selection: z
+      .object({ type: selectionType, value: z.string().max(80) })
+      .nullable(),
+    environment: slug.nullable(),
+    browser: slug.nullable(),
+    evidenceMode: evidenceMode.nullable(),
     startedAt: timestamp,
     finishedAt: timestamp,
     durationMs: z.number().nonnegative().nullable(),
@@ -132,6 +134,7 @@ export const summarySchema = z
           status: caseStatus,
           durationMs: z.number().nonnegative(),
           attempts: z.array(attemptSchema),
+          evidence: z.array(z.lazy(() => evidenceFileSchema)).optional(),
         }),
       )
       .max(200),

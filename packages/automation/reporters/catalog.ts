@@ -32,13 +32,24 @@ export function catalogFromSuite(
         description:
           t.annotations.find((a) => a.type === 'description')?.description ??
           '',
-        system: 'natura',
-        suite: 'smoke',
+        system:
+          t.annotations.find((a) => a.type === 'system')?.description ??
+          relative(config.rootDir, t.location.file)
+            .replaceAll('\\', '/')
+            .split('/')[0]!,
+        suite:
+          t.annotations.find((a) => a.type === 'suite')?.description ??
+          (t.tags.includes('@smoke') ? 'smoke' : 'default'),
         file: relative(config.rootDir, t.location.file).replaceAll('\\', '/'),
         tags: t.tags
           .filter((x) => !x.startsWith('@id-'))
           .map((x) => x.replace(/^@/, '')),
-        environments: ['natura-public'],
+        environments: (
+          t.annotations.find((a) => a.type === 'environments')?.description ??
+          ''
+        )
+          .split(',')
+          .filter(Boolean),
         projects: [project],
       },
     });

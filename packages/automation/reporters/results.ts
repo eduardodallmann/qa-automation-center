@@ -165,7 +165,7 @@ export default class ResultsReporter implements Reporter {
     const blocked = tests.some((t) =>
       t.attempts.some((a) => a.error?.includes('BLOQUEIO_EXTERNO')),
     );
-    const summary = summarySchema.parse({
+    let summary = summarySchema.parse({
       schemaVersion: 1,
       runId: this.runId,
       runAttempt: this.runAttempt,
@@ -197,6 +197,21 @@ export default class ResultsReporter implements Reporter {
         ? this.errors.join('\n').slice(0, 4000)
         : undefined,
     });
+    if (Buffer.byteLength(JSON.stringify(summary)) > 256 * 1024) {
+      const compact: RunSummary = {
+        ...summary,
+        truncated: true,
+        tests: summary.tests.map((t) => ({
+          ...t,
+          attempts: t.attempts.map((a) => ({
+            ...a,
+            steps: [],
+            error: a.error?.slice(0, 500),
+          })),
+        })),
+      };
+      summary = compact;
+    }
     const manifests: Record<string, EvidenceManifest> = {};
     for (const role of ['result', 'failures', 'success']) {
       mkdirSync(`${this.output}/${role}`, { recursive: true });
@@ -250,6 +265,16 @@ export default class ResultsReporter implements Reporter {
             sizeBytes: bytes,
             artifactRole: role as 'success' | 'failures',
           });
+          const target = summary.tests.find(
+            (test) =>
+              test.testId === this.id(t) &&
+              test.project === t.parent.project()!.name,
+          );
+          if (target)
+            target.evidence = [
+              ...(target.evidence ?? []),
+              manifests[role]!.files.at(-1)!,
+            ];
         }
     writeFileSync(
       `${this.output}/result/summary.json`,
@@ -270,24 +295,6 @@ export default class ResultsReporter implements Reporter {
         `${this.output}/${role}/manifest.json`,
         JSON.stringify(manifestSchema.parse(manifest), null, 2),
       );
-    if (Buffer.byteLength(JSON.stringify(summary)) > 256 * 1024) {
-      const compact: RunSummary = {
-        ...summary,
-        truncated: true,
-        tests: summary.tests.map((t) => ({
-          ...t,
-          attempts: t.attempts.map((a) => ({
-            ...a,
-            steps: [],
-            error: a.error?.slice(0, 500),
-          })),
-        })),
-      };
-      writeFileSync(
-        `${this.output}/result/summary.json`,
-        JSON.stringify(compact),
-      );
-    }
     this.snapshot();
   }
 }

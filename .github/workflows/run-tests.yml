@@ -1,0 +1,154 @@
+name: QA / Run tests
+run-name: QA ${{ inputs.request_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: UUID de correlação
+        required: true
+        type: string
+      selection_type:
+        description: Tipo de seleção
+        required: true
+        type: choice
+        default: all
+        options: [test, suite, all, tag]
+      selection_value:
+        description: ID, suite ou tag; vazio para all
+        required: false
+        type: string
+      environment:
+        description: Ambiente permitido
+        required: true
+        type: choice
+        default: natura-public
+        options: [natura-public]
+      browser:
+        description: Navegador instalado
+        required: true
+        type: choice
+        default: chromium
+        options: [chromium]
+      evidence_mode:
+        description: Modo de evidência
+        required: true
+        type: choice
+        default: standard
+        options: [economic, standard, complete, debug]
+      catalog_sha:
+        description: SHA do catálogo; opcional no CLI
+        required: false
+        type: string
+      fixture:
+        description: Validação controlada sem visitar Natura
+        required: true
+        type: choice
+        default: none
+        options: [none, success, failure, slow, flaky]
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.25.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Executar seleção validada
+        id: tests
+        continue-on-error: true
+        run: pnpm qa:run
+        env:
+          QA_REQUEST_ID: ${{ inputs.request_id }}
+          QA_SELECTION_TYPE: ${{ inputs.selection_type }}
+          QA_SELECTION_VALUE: ${{ inputs.selection_value }}
+          QA_ENVIRONMENT: ${{ inputs.environment }}
+          QA_BROWSER: ${{ inputs.browser }}
+          QA_EVIDENCE: ${{ inputs.evidence_mode }}
+          QA_CATALOG_SHA: ${{ inputs.catalog_sha }}
+          QA_FIXTURE: ${{ inputs.fixture == 'none' && '' || inputs.fixture }}
+      - name: Preservar diagnóstico de setup
+        if: always()
+        run: pnpm exec tsx scripts/finalize.ts
+        env:
+          QA_REQUEST_ID: ${{ inputs.request_id }}
+      - name: Preparar retenção e manifest
+        id: artifacts
+        if: always()
+        run: pnpm exec tsx scripts/stage-artifacts.ts
+        env:
+          QA_RETENTION_RESULT: ${{ vars.QA_RETENTION_RESULT || '90' }}
+          QA_RETENTION_FAILURES: ${{ vars.QA_RETENTION_FAILURES || '15' }}
+          QA_RETENTION_SUCCESS: ${{ vars.QA_RETENTION_SUCCESS || '3' }}
+          QA_RETENTION_REPORT: ${{ vars.QA_RETENTION_REPORT || '15' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: qa-result-a${{ github.run_attempt }}
+          path: .local-artifacts/current/result/
+          retention-days: ${{ steps.artifacts.outputs.retention_result }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.artifacts.outputs.has_failures == 'true'
+        with:
+          name: qa-failures-a${{ github.run_attempt }}
+          path: .local-artifacts/current/failures/
+          retention-days: ${{ steps.artifacts.outputs.retention_failures }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.artifacts.outputs.has_success == 'true'
+        with:
+          name: qa-success-a${{ github.run_attempt }}
+          path: .local-artifacts/current/success/
+          retention-days: ${{ steps.artifacts.outputs.retention_success }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && (inputs.evidence_mode == 'complete' || inputs.evidence_mode == 'debug')
+        with:
+          name: qa-report-a${{ github.run_attempt }}
+          path: .local-artifacts/current/report/
+          retention-days: ${{ steps.artifacts.outputs.retention_report }}
+      - name: Propagar falha de teste ou setup
+        if: always() && steps.tests.outcome != 'success'
+        run: exit 1
+  finalize:
+    if: always() && github.ref == 'refs/heads/main'
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.25.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.22.3
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: qa-result-a${{ github.run_attempt }}
+          path: .local-artifacts/current/result/
+      - name: Completar resumo ausente
+        run: pnpm exec tsx scripts/finalize.ts
+        env:
+          QA_REQUEST_ID: ${{ inputs.request_id }}
+      - run: pnpm data:publish
+        env:
+          GH_TOKEN: ${{ github.token }}
