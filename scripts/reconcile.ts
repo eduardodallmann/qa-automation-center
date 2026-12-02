@@ -118,6 +118,20 @@ for (let page = 1; page <= 4; page++) {
             'Reconciliação pela API Actions: resultados por teste e inputs indisponíveis; seleção, ambiente e modo desconhecidos representados por null.',
         });
       }
+      if (
+        result.partial &&
+        ['cancelled', 'timed_out'].includes(detail.conclusion ?? '')
+      ) {
+        result = {
+          ...result,
+          outcome:
+            detail.conclusion === 'cancelled' ? 'cancelled' : 'timed_out',
+          startedAt: detail.run_started_at ?? detail.created_at,
+          finishedAt: detail.updated_at,
+          diagnostic:
+            'Resumo parcial reconciliado com o estado terminal do GitHub; contagens e contexto sem evidência permanecem desconhecidos.',
+        };
+      }
       await publishSummary(store, result);
       repaired++;
     }

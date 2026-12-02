@@ -17,7 +17,14 @@ export async function publishSummary(store: DataStore, input: RunSummary) {
   const path = `history/${date}/${summary.runId}-${summary.runAttempt}.json`;
   await store.transaction(async () => {
     const old = await store.read<RunSummary>(path);
-    if (old && !summarySchema.parse(old).partial) return {};
+    if (old) {
+      const previous = summarySchema.parse(old);
+      if (
+        !previous.partial ||
+        JSON.stringify(previous) === JSON.stringify(summary)
+      )
+        return {};
+    }
     const latest = indexSchema.parse(await store.read('indexes/latest.json'));
     const monthly = indexSchema.parse(
       (await store.read(`indexes/${month}.json`)) ?? {
