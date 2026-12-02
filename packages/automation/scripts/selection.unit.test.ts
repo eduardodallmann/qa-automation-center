@@ -1,3 +1,4 @@
+import { resolveEnvironment } from '../environments';
 import { describe, it, expect } from 'vitest';
 import { options, testEnvironment } from './run-selection';
 import { catalogFromSuite } from '../reporters/catalog';
@@ -71,4 +72,16 @@ describe('runner e discovery', () => {
       'ID',
     );
   });
+});
+
+it('ambiente e browser são allowlists no motor, sem URL ou projeto livre', () => {
+  expect(resolveEnvironment('natura-public', 'chromium').baseURL).toBe(
+    'https://www.natura.com.br/',
+  );
+  expect(() => resolveEnvironment('https://evil.test', 'chromium')).toThrow(
+    'Ambiente',
+  );
+  expect(() => resolveEnvironment('natura-public', 'firefox')).toThrow(
+    'Browser',
+  );
 });

@@ -1,3 +1,4 @@
+import { resolveEnvironment } from '../environments';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -71,6 +72,7 @@ function main() {
       ? { catalogSha: process.env.QA_CATALOG_SHA }
       : {}),
   });
+  resolveEnvironment(request.environment, request.browser);
   const catalog = discover();
   const selected = selectTests(catalog, request);
   const output = '.local-artifacts/current';
@@ -108,6 +110,8 @@ function main() {
       env: {
         ...testEnvironment(process.env),
         QA_FIXTURE: fixture,
+        QA_ENVIRONMENT: request.environment,
+        QA_BROWSER: request.browser,
         QA_OUTPUT: output,
         QA_EVIDENCE: request.evidenceMode,
         QA_REQUEST_ID: request.requestId,

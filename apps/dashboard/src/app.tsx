@@ -610,6 +610,30 @@ function ExecuteDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [mode, setMode] = useState<RunRequest['evidenceMode']>('standard');
+  const candidates = catalog.tests.filter(
+    (t) =>
+      selection.type === 'all' ||
+      (selection.type === 'test'
+        ? t.id === selection.value
+        : selection.type === 'suite'
+          ? t.suite === selection.value
+          : t.tags.includes(selection.value)),
+  );
+  const availableEnvironments = [
+    ...new Set(candidates.flatMap((t) => t.environments)),
+  ];
+  const [environment, setEnvironment] = useState(
+    availableEnvironments[0] ?? 'unavailable',
+  );
+  const projects = [
+    ...new Set(
+      candidates
+        .filter((t) => t.environments.includes(environment))
+        .flatMap((t) => t.projects),
+    ),
+  ];
+  const [browser, setBrowser] = useState(projects[0] ?? 'unavailable');
+
   useEffect(() => {
     ref.current?.showModal();
   }, []);
@@ -617,8 +641,8 @@ function ExecuteDialog({
     requestId: '550e8400-e29b-41d4-a716-446655440000',
     selectionType: selection.type,
     selectionValue: selection.value,
-    environment: 'natura-public',
-    browser: 'chromium',
+    environment,
+    browser,
     evidenceMode: mode,
     catalogSha: catalog.sourceSha,
   });
@@ -673,14 +697,28 @@ function ExecuteDialog({
         </p>
         <label>
           Ambiente
-          <select defaultValue="natura-public">
-            <option value="natura-public">Natura público</option>
+          <select
+            value={environment}
+            onChange={(e) => {
+              const value = e.target.value;
+              setEnvironment(value);
+              setBrowser(
+                candidates.find((t) => t.environments.includes(value))
+                  ?.projects[0] ?? 'unavailable',
+              );
+            }}
+          >
+            {availableEnvironments.map((value) => (
+              <option key={value}>{value}</option>
+            ))}
           </select>
         </label>
         <label>
           Navegador
-          <select defaultValue="chromium">
-            <option>Chromium</option>
+          <select value={browser} onChange={(e) => setBrowser(e.target.value)}>
+            {projects.map((project) => (
+              <option key={project}>{project}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -696,8 +734,9 @@ function ExecuteDialog({
           </select>
         </label>
         <p className="muted">
-          Uma execução consome recursos de Actions e storage de artifacts.
-          Natura usa um worker, sem retries e sem operações de compra.
+          Uma execução consome recursos de Actions e storage de artifacts. Os
+          exemplos públicos usam um worker, sem retries e sem operações de
+          compra.
         </p>
         <ErrorMessage error={error} />
         <div className="dialog-actions">

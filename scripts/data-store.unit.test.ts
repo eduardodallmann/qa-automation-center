@@ -129,3 +129,14 @@ describe('publicação concorrente', () => {
     ).toBeNull();
   });
 });
+
+it('publicação repetida do mesmo parcial é idempotente', async () => {
+  const store = new DataStore('o/r');
+  let updates: unknown;
+  store.transaction = async (fn) => {
+    updates = await fn();
+  };
+  store.read = async <T>() => ({ ...summary, partial: true }) as T;
+  await publishSummary(store, { ...summary, partial: true });
+  expect(updates).toEqual({});
+});

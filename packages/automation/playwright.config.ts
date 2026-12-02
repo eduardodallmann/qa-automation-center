@@ -1,6 +1,10 @@
 import { defineConfig } from '@playwright/test';
 import { evidenceMode } from '../shared/src/contracts';
-import { environments } from './environments';
+import { resolveEnvironment } from './environments';
+const environment = resolveEnvironment(
+  process.env.QA_ENVIRONMENT ?? 'natura-public',
+  process.env.QA_BROWSER ?? 'chromium',
+);
 const mode = evidenceMode.parse(process.env.QA_EVIDENCE ?? 'standard');
 const output = process.env.QA_OUTPUT ?? '.local-artifacts/current';
 const complete = mode === 'complete' || mode === 'debug';
@@ -27,7 +31,7 @@ export default defineConfig({
       : []),
   ],
   use: {
-    baseURL: environments['natura-public'].baseURL,
+    baseURL: environment.baseURL,
     browserName: 'chromium',
     viewport: { width: 1440, height: 900 },
     locale: 'pt-BR',

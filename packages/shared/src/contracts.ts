@@ -17,8 +17,8 @@ export const requestSchema = z
     requestId: z.uuid(),
     selectionType,
     selectionValue: z.string().max(80),
-    environment: z.literal('natura-public'),
-    browser: z.literal('chromium'),
+    environment: slug,
+    browser: slug,
     evidenceMode,
     catalogSha: sha.optional(),
   })
