@@ -1,3 +1,9 @@
+import {
+  readMonth,
+  mergeEntries,
+  recentIndex,
+  monthlyUpdates,
+} from './data-index';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -167,21 +173,23 @@ if (process.argv.includes('--rebuild-indexes')) {
     .reverse();
   await store.transaction(async () => {
     const latest = indexSchema.parse(await store.read('indexes/latest.json'));
-    const all = [
-      ...new Map([...entries, ...latest.runs].map((e) => [e.path, e])).values(),
-    ].sort((a, b) => b.summary.startedAt.localeCompare(a.summary.startedAt));
-    const generatedAt = new Date().toISOString();
-    return {
-      'indexes/latest.json': JSON.stringify(
-        indexSchema.parse({
-          schemaVersion: 1,
-          generatedAt,
-          months: [...new Set([...months, ...latest.months])].sort().reverse(),
-          runs: all.slice(0, 100),
-        }),
-      ),
-    };
-  }, 'qa: reconstruir índice recente');
+    const allMonths = [...new Set([...months, ...latest.months])]
+      .sort()
+      .reverse();
+    let all = mergeEntries(entries, latest.runs);
+    const updates: Record<string, string | null> = {};
+    for (const month of allMonths) {
+      const current = await readMonth(store, month);
+      const monthly = mergeEntries(
+        all.filter((e) => e.path.slice(8, 15) === month),
+        current.runs,
+      );
+      Object.assign(updates, monthlyUpdates(month, monthly, current.pages));
+      all = mergeEntries(all, monthly);
+    }
+    updates['indexes/latest.json'] = recentIndex(all, allMonths);
+    return updates;
+  }, 'qa: reconstruir índices mensais e métricas');
 }
 await store.transaction(
   async () => ({

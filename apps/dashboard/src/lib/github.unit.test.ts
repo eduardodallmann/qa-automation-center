@@ -266,3 +266,30 @@ describe('GitHub API', () => {
       'https://github.com/owner/repo',
     ));
 });
+
+it('histórico mensal usa somente ponteiros de paginação permitidos', async () => {
+  const content = (value: unknown) =>
+    json({
+      encoding: 'base64',
+      content: Buffer.from(JSON.stringify(value)).toString('base64'),
+    });
+  const c = make(
+    vi
+      .fn()
+      .mockResolvedValueOnce(
+        content({ ...index, pages: ['indexes/2026/12/page-2.json'] }),
+      )
+      .mockResolvedValueOnce(content(index)),
+  );
+  expect((await c.history('2026/12', 2)).runs).toHaveLength(1);
+  await expect(
+    make(
+      vi
+        .fn()
+        .mockResolvedValue(
+          content({ ...index, pages: ['history/other.json'] }),
+        ),
+    ).history('2026/12', 2),
+  ).rejects.toThrow('Página mensal');
+  await expect(c.history('2026/12', 0)).rejects.toThrow('Página');
+});

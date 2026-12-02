@@ -43,11 +43,17 @@ export function testEnvironment(env: NodeJS.ProcessEnv) {
     ),
   );
 }
+export function fixtureSelection(input: string) {
+  if (input === '' || input === 'none') return '';
+  if (!['success', 'failure', 'slow', 'flaky'].includes(input))
+    throw new Error('Fixture inválida');
+  return input;
+}
 function main() {
   const opts = options(process.argv.slice(2));
-  const fixture = opts['--fixture'] ?? process.env.QA_FIXTURE ?? '';
-  if (fixture && !['success', 'failure', 'slow', 'flaky'].includes(fixture))
-    throw new Error('Fixture inválida');
+  const fixture = fixtureSelection(
+    opts['--fixture'] ?? process.env.QA_FIXTURE ?? '',
+  );
   const selectionType = opts['--test']
     ? 'test'
     : opts['--suite']

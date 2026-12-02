@@ -5,7 +5,12 @@ import {
   indexSchema,
   type RunSummary,
 } from '../packages/shared/src/contracts';
-import { metrics } from '../packages/shared/src/status';
+import {
+  readMonth,
+  mergeEntries,
+  recentIndex,
+  monthlyUpdates,
+} from './data-index';
 import { bootstrap } from './bootstrap-data';
 import { type DataStore, ghApi, repository } from './data-store';
 export async function publishSummary(store: DataStore, input: RunSummary) {
@@ -26,44 +31,17 @@ export async function publishSummary(store: DataStore, input: RunSummary) {
         return {};
     }
     const latest = indexSchema.parse(await store.read('indexes/latest.json'));
-    const monthly = indexSchema.parse(
-      (await store.read(`indexes/${month}.json`)) ?? {
-        schemaVersion: 1,
-        generatedAt: new Date().toISOString(),
-        runs: [],
-        months: [],
-      },
-    );
+    const monthly = await readMonth(store, month);
     const entry = { path, summary };
-    const merge = (list: typeof latest.runs) =>
-      [entry, ...list.filter((x) => x.path !== path)].sort((a, b) =>
-        b.summary.startedAt.localeCompare(a.summary.startedAt),
-      );
-    const runs = merge(monthly.runs);
-    const generatedAt = new Date().toISOString();
+    const runs = mergeEntries(monthly.runs, [entry]);
+    const months = [...new Set([month, ...latest.months])].sort().reverse();
     const updates: Record<string, string | null> = {
       [path]: JSON.stringify(summary),
-      [`indexes/${month}.json`]: JSON.stringify(
-        indexSchema.parse({
-          schemaVersion: 1,
-          generatedAt,
-          months: [month],
-          runs,
-        }),
+      ...monthlyUpdates(month, runs, monthly.pages),
+      'indexes/latest.json': recentIndex(
+        mergeEntries(latest.runs, [entry]),
+        months,
       ),
-      'indexes/latest.json': JSON.stringify(
-        indexSchema.parse({
-          schemaVersion: 1,
-          generatedAt,
-          months: [...new Set([month, ...latest.months])].sort().reverse(),
-          runs: merge(latest.runs).slice(0, 100),
-        }),
-      ),
-      [`metrics/${month}.json`]: JSON.stringify({
-        schemaVersion: 1,
-        generatedAt,
-        ...metrics(runs.map((r) => r.summary)),
-      }),
     };
     if (
       await store.read(`progress/${summary.runId}-${summary.runAttempt}.json`)

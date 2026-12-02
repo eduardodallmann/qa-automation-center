@@ -1440,9 +1440,13 @@ function RunDetails() {
 function HistoryPage() {
   const { session } = useSession();
   const [month, setMonth] = useState('');
-  const latest = useData(['history'], () => session.client.history());
-  const selected = useData(['history', month], () =>
+  const [page, setPage] = useState(1);
+  const monthIndex = useData(['history', month, 1], () =>
     session.client.history(month || undefined),
+  );
+  const latest = useData(['history'], () => session.client.history());
+  const selected = useData(['history', month, page], () =>
+    session.client.history(month || undefined, page),
   );
   const [filter, setFilter] = useState('');
   const rows =
@@ -1483,7 +1487,13 @@ function HistoryPage() {
       <div className="filterbar">
         <label>
           Período
-          <select value={month} onChange={(e) => setMonth(e.target.value)}>
+          <select
+            value={month}
+            onChange={(e) => {
+              setMonth(e.target.value);
+              setPage(1);
+            }}
+          >
             <option value="">Últimas 100 tentativas</option>
             {latest.data?.months.map((m) => (
               <option key={m} value={m}>
@@ -1511,7 +1521,7 @@ function HistoryPage() {
         <span className="muted">
           {m.runs} tentativas · {m.cases} casos · aprovação{' '}
           {m.passRate === null ? 'N/D' : `${(m.passRate * 100).toFixed(1)}%`} /{' '}
-          {m.denominator} conclusivos
+          {m.denominator} conclusivos nesta página
         </span>
       </div>
       <section className="panel">
@@ -1552,6 +1562,22 @@ function HistoryPage() {
           <Empty>Nenhum resumo no período selecionado.</Empty>
         )}
       </section>
+      {month && (
+        <div className="pagination">
+          <button disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
+            Anterior
+          </button>
+          <span>
+            Página {page} de {(monthIndex.data?.pages?.length ?? 0) + 1}
+          </span>
+          <button
+            disabled={page >= (monthIndex.data?.pages?.length ?? 0) + 1}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            Próxima
+          </button>
+        </div>
+      )}
     </>
   );
 }

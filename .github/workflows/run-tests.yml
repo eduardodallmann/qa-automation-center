@@ -79,7 +79,7 @@ jobs:
           QA_MAX_FILE_MB: ${{ vars.QA_MAX_FILE_MB || '50' }}
           QA_MAX_RUN_MB: ${{ vars.QA_MAX_RUN_MB || '100' }}
           QA_CATALOG_SHA: ${{ inputs.catalog_sha }}
-          QA_FIXTURE: ${{ inputs.fixture == 'none' && '' || inputs.fixture }}
+          QA_FIXTURE: ${{ inputs.fixture }}
       - name: Preservar diagnóstico de setup
         if: always()
         run: pnpm exec tsx scripts/finalize.ts

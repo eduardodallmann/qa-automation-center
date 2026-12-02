@@ -223,14 +223,25 @@ export class GitHubClient {
   async catalog() {
     return catalogSchema.parse(await this.content('catalog/catalog.json'));
   }
-  async history(month?: string) {
+  async history(month?: string, page = 1) {
     if (month && !/^\d{4}\/\d{2}$/.test(month)) throw new Error('Mês inválido');
-    return indexSchema.parse(
+    if (!Number.isInteger(page) || page < 1) throw new Error('Página inválida');
+    const first = indexSchema.parse(
       await this.content(
         month ? `indexes/${month}.json` : 'indexes/latest.json',
       ),
     );
+    if (page === 1) return first;
+    const path = first.pages?.[page - 2];
+    if (
+      !month ||
+      !path ||
+      !new RegExp(`^indexes/${month}/page-[0-9]+\\.json$`).test(path)
+    )
+      throw new Error('Página mensal inválida');
+    return indexSchema.parse(await this.content(path));
   }
+
   async summary(runId: string, attempt: number, date: string) {
     this.validateRun(runId, attempt);
     if (!/^\d{4}\/\d{2}\/\d{2}$/.test(date)) throw new Error('Data inválida');

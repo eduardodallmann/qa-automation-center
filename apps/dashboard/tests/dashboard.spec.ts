@@ -93,6 +93,7 @@ type MockState = {
   cors: boolean;
   noCatalog: boolean;
   apiError: number;
+  paginated: boolean;
 };
 async function mock(page: Page) {
   const state: MockState = {
@@ -102,6 +103,7 @@ async function mock(page: Page) {
     cors: false,
     noCatalog: false,
     apiError: 0,
+    paginated: false,
   };
   await page.route('https://api.github.com/**', async (route) => {
     const req = route.request();
@@ -137,6 +139,31 @@ async function mock(page: Page) {
     if (p.includes('/contents/')) {
       const file = p.split('/contents/')[1]!;
       if (state.noCatalog && file.includes('catalog')) return send({}, 404);
+      if (state.paginated && file === 'indexes/2026/12.json')
+        return send({
+          encoding: 'base64',
+          content: Buffer.from(
+            JSON.stringify({
+              ...index,
+              pages: ['indexes/2026/12/page-2.json'],
+            }),
+          ).toString('base64'),
+        });
+      if (state.paginated && file === 'indexes/2026/12/page-2.json')
+        return send({
+          encoding: 'base64',
+          content: Buffer.from(
+            JSON.stringify({
+              ...index,
+              runs: [
+                {
+                  path: 'history/2026/12/02/456-1.json',
+                  summary: { ...summary, runId: '456' },
+                },
+              ],
+            }),
+          ).toString('base64'),
+        });
       const value = file.includes('catalog')
         ? catalog
         : file.includes('indexes')
@@ -381,5 +408,27 @@ test('histórico, deep link, teclado e layout sem overflow', async ({
   await page.reload();
   await expect(
     page.getByRole('heading', { name: 'Conecte seu repositório' }),
+  ).toBeVisible();
+});
+
+test('histórico pagina o mês e mantém cada tentativa acessível', async ({
+  page,
+}) => {
+  const state = await mock(page);
+  state.paginated = true;
+  await login(page);
+  await page.getByRole('link', { name: 'Histórico', exact: true }).click();
+  await page.getByLabel('Período').selectOption('2026/12');
+  await expect(page.getByText('Página 1 de 2')).toBeVisible();
+  await page.getByRole('button', { name: 'Próxima', exact: true }).click();
+  await expect(
+    page.getByRole('link', { name: '#456 · tentativa 1' }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: '#123 · tentativa 1' }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Anterior', exact: true }).click();
+  await expect(
+    page.getByRole('link', { name: '#123 · tentativa 1' }),
   ).toBeVisible();
 });

@@ -1,6 +1,6 @@
 import { resolveEnvironment } from '../environments';
 import { describe, it, expect } from 'vitest';
-import { options, testEnvironment } from './run-selection';
+import { options, testEnvironment, fixtureSelection } from './run-selection';
 import { catalogFromSuite } from '../reporters/catalog';
 import type { FullConfig, Suite, TestCase } from '@playwright/test/reporter';
 function declaration(project = 'chromium', line = 1, id = 'case-a'): TestCase {
@@ -84,4 +84,11 @@ it('ambiente e browser são allowlists no motor, sem URL ou projeto livre', () =
   expect(() => resolveEnvironment('natura-public', 'firefox')).toThrow(
     'Browser',
   );
+});
+
+it('none do workflow significa execução real e nunca nome de fixture', () => {
+  expect(fixtureSelection('none')).toBe('');
+  expect(fixtureSelection('')).toBe('');
+  expect(fixtureSelection('failure')).toBe('failure');
+  expect(() => fixtureSelection('$(whoami)')).toThrow('Fixture');
 });

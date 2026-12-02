@@ -221,5 +221,6 @@ export const indexSchema = z
     generatedAt: timestamp,
     months: z.array(z.string().regex(/^\d{4}\/\d{2}$/)),
     runs: z.array(z.object({ path: relativePath, summary: summarySchema })),
+    pages: z.array(relativePath).max(1000).optional(),
   })
   .strict();
