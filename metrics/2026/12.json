@@ -1,1 +1,1 @@
-{"schemaVersion":1,"generatedAt":"2026-12-02T18:29:11.887Z","runs":7,"cases":5,"denominator":5,"passRate":0.6,"flaky":1,"medianMs":224,"failures":[["pipeline-fixture",2]]}
+{"schemaVersion":1,"generatedAt":"2026-12-02T18:31:47.459Z","runs":8,"cases":8,"denominator":8,"passRate":0.625,"flaky":1,"medianMs":1596,"failures":[["pipeline-fixture",2],["natura-search",1]]}
