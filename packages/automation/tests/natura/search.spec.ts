@@ -18,12 +18,20 @@ test(
     await test.step('Abrir loja pública', () => openStore(page));
     await test.step('Buscar Kaiak pelo controle do site', async () => {
       await page.waitForLoadState('load');
-      await search(page).fill('Kaiak');
-      await expect(search(page)).toHaveValue('Kaiak');
-      await page
-        .getByRole('button', { name: /^buscar/i })
-        .filter({ visible: true })
-        .click();
+      await expect(search(page)).toHaveAttribute(
+        'aria-label',
+        /^O que está buscando hoje\? Buscar\./i,
+        { timeout: 25_000 },
+      );
+      await search(page).click();
+      const dialog = page.getByRole('dialog', { name: 'buscar', exact: true });
+      await expect(dialog).toBeVisible();
+      const input = dialog
+        .getByRole('textbox', { name: /Estou buscando por.*Digite/i })
+        .filter({ visible: true });
+      await input.fill('Kaiak');
+      await expect(input).toHaveValue('Kaiak');
+      await dialog.getByRole('button', { name: 'buscar', exact: true }).click();
       await expect(page).toHaveURL(/busca=Kaiak/i);
     });
     await test.step('Verificar resultado comercial relevante', async () => {

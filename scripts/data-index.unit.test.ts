@@ -70,3 +70,28 @@ describe('índices com orçamento', () => {
     await expect(readMonth(store, '2026/12')).rejects.toThrow('inválida');
   });
 });
+
+it('bootstrap mensal ausente é vazio e orçamento impossível é rejeitado', async () => {
+  const store = new DataStore('o/r');
+  store.read = async () => null;
+  expect((await readMonth(store, '2026/12')).runs).toEqual([]);
+  expect(() => recentIndex([], [], 2)).toThrow('orçamento');
+});
+
+it('recusa uma entrada grande depois de entradas pequenas', () => {
+  const big = {
+    ...entry,
+    summary: {
+      ...summary,
+      runId: '456',
+      tests: Array.from({ length: 20 }, (_, i) => ({
+        ...summary.tests[0]!,
+        testId: `case-${i}`,
+        title: 'a'.repeat(300),
+      })),
+    },
+  };
+  expect(() => monthIndexes('2026/12', [entry, big], 3000)).toThrow(
+    'orçamento',
+  );
+});

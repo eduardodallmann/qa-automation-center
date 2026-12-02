@@ -71,7 +71,12 @@ export function monthIndexes(
         JSON.stringify(indexDocument([...chunk, entry], [month])),
       ) > budget
     ) {
-      if (!chunk.length) throw new Error('Entrada do índice excede orçamento');
+      if (
+        !chunk.length ||
+        Buffer.byteLength(JSON.stringify(indexDocument([entry], [month]))) >
+          budget
+      )
+        throw new Error('Entrada do índice excede orçamento');
       chunk = [];
       chunks.push(chunk);
     }

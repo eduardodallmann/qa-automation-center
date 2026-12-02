@@ -140,3 +140,9 @@ it('publicação repetida do mesmo parcial é idempotente', async () => {
   await publishSummary(store, { ...summary, partial: true });
   expect(updates).toEqual({});
 });
+
+it('publicador não apresenta execução local como Actions', async () => {
+  await expect(
+    publishSummary(new DataStore('o/r'), { ...summary, runId: 'local-1' }),
+  ).rejects.toThrow('Resumo local');
+});

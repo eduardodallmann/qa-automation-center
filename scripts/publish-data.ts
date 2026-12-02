@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync, appendFileSync } from 'node:fs';
 import {
   catalogSchema,
@@ -15,6 +16,10 @@ import { bootstrap } from './bootstrap-data';
 import { type DataStore, ghApi, repository } from './data-store';
 export async function publishSummary(store: DataStore, input: RunSummary) {
   const summary = summarySchema.parse(input);
+  if (!/^\d+$/.test(summary.runId))
+    throw new Error(
+      'Resumo local não é uma execução Actions; mantenha-o em .local-artifacts.',
+    );
   if (Buffer.byteLength(JSON.stringify(summary)) > 256 * 1024)
     throw new Error('Resumo excede 256 KiB');
   const date = summary.startedAt.slice(0, 10).replaceAll('-', '/');
@@ -53,6 +58,14 @@ export async function publishSummary(store: DataStore, input: RunSummary) {
 async function main() {
   const store = await bootstrap();
   if (process.argv.includes('--catalog')) {
+    if (
+      execFileSync('git', ['status', '--porcelain'], {
+        encoding: 'utf8',
+      }).trim()
+    )
+      throw new Error(
+        'Faça commit/push das alterações antes de publicar catálogo remoto.',
+      );
     const catalog = catalogSchema.parse(
       JSON.parse(readFileSync('.local-artifacts/catalog.json', 'utf8')),
     );
