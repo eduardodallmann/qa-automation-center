@@ -10,6 +10,14 @@ O painel conecta automaticamente na abertura. Se a credencial estiver inválida/
 
 CI e deploy não executam suites de testes. Mantêm lint, formato, tipos, build, descoberta sem navegador, actionlint e auditoria. Apenas os casos de negócio do catálogo são executados sob demanda via painel/CLI.
 
+## Abrir evidências e importar ZIP
+
+Abrir Screenshots, Vídeos ou Trace inicia o download do pacote correspondente. Complete/debug gera captura inclusive em testes aprovados; standard preserva mídia de falhas; economic não grava essa mídia. Pacotes de aprovação e falha são acumulados na sessão da execução.
+
+Se o download falhar, use Abrir no GitHub e baixe qa-success-aN (testes aprovados) ou qa-failures-aN (falhas), onde N é a tentativa. Em Importar ZIP, selecione esse ZIP original, sem descompactar. O arquivo é lido somente neste dispositivo e deve pertencer à execução/tentativa aberta. O trace interno pode ser baixado e aberto com pnpm exec playwright show-trace arquivo.zip. qa-report-aN contém o relatório HTML completo; qa-result-aN contém o resumo, sem as mídias do caso.
+
+A CSP permite https://*.blob.core.windows.net, destino do storage gerenciado pelo Actions, além da API/GitHubusercontent. Nenhum serviço ou conta externa foi criado. Essa família de domínios é documentada pelo GitHub em [comunicação de artifacts](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#communication-requirements-for-github-hosted-runners). Não imprimir URLs assinadas nem reenviar Authorization manualmente ao storage. CORS continua sujeito ao destino/browser; importação local permanece disponível.
+
 | Situação           | Diagnóstico e recuperação segura                                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 401                | Confira validade do PAT; reconecte. Logout não revoga token remoto.                                                                                            |
