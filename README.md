@@ -3,7 +3,7 @@
 Central de QA em português: catálogo Playwright automático, execução por teste/suite/tag, monitor do GitHub Actions, histórico persistente e evidências com importação local de ZIP. Sem backend próprio. A Natura é o primeiro alvo público de leitura.
 
 - [Repositório](https://github.com/eduardodallmann/qa-automation-center)
-- [Dashboard no Pages](https://eduardodallmann.github.io/qa-automation-center/) — confirme o resultado do deploy em Actions; configurar Pages não significa que o primeiro deploy terminou.
+- [Dashboard no Pages](https://eduardodallmann.github.io/qa-automation-center/) — publicado e verificado em Chromium.
 - [Estado da implementação](docs/implementation-status.md) · [Validação](docs/validation-report.md) · [Operação](docs/operations.md) · [Segurança](docs/security.md)
 
 ## Instalação local
@@ -76,11 +76,11 @@ Para validar pipeline sem site público, use `fixture=success`, `failure`, `flak
 | complete | Captura de sucesso e falha; relatório HTML completo            |
 | debug    | Complete com logs/steps sanitizados; sem coleta de credenciais |
 
-Artifacts por tentativa: `qa-result-aN` (90 dias), `qa-failures-aN` (15), `qa-success-aN` (3), `qa-report-aN` (15). Variables `QA_RETENTION_RESULT`, `QA_RETENTION_FAILURES`, `QA_RETENTION_SUCCESS`, `QA_RETENTION_REPORT` ajustam entre 1 e 90 dias; a política do repositório pode impor limite menor e causar falha explícita de upload. Consulte `expires_at` para retenção efetiva. Budgets: 50 MiB por arquivo, 100 MiB por execução; omissões constam no manifest. HTML completo pode duplicar anexos, somente mediante escolha de complete/debug.
+Artifacts por tentativa: `qa-result-aN` (90 dias), `qa-failures-aN` (15), `qa-success-aN` (3), `qa-report-aN` (15). Variables `QA_RETENTION_RESULT`, `QA_RETENTION_FAILURES`, `QA_RETENTION_SUCCESS`, `QA_RETENTION_REPORT` ajustam entre 1 e 90 dias; a política do repositório pode impor limite menor e causar falha explícita de upload. Consulte `expires_at` para retenção efetiva. Budgets padrão: 50 MiB por arquivo, 100 MiB por execução, redutíveis pelas Variables `QA_MAX_FILE_MB` e `QA_MAX_RUN_MB`; omissões constam no manifest. HTML completo pode duplicar anexos, somente mediante escolha de complete/debug.
 
 Abra a tentativa no painel, carregue o artifact ou use **Abrir no GitHub → baixar ZIP → Importar ZIP**. O ZIP não é enviado a um servidor. Preview de PNG, WebM e logs; trace via download e `pnpm exec playwright show-trace arquivo.zip`. Relatórios HTML nunca são executados no origin do painel: baixe, descompacte e use show-report. CORS de storage pode bloquear download direto; o fallback de importação é obrigatório. Importar rejeita outro run/attempt, traversal, symlinks, duplicatas, tamanho/assinatura incorretos e bombas de descompressão.
 
-Os resumos em `qa-data` sobrevivem à expiração de artifacts. Estado do workflow e resultado de testes são fontes diferentes. Não há percentual fictício; progresso detalhado remoto permanece desligado para manter isolamento de credenciais. Jobs/steps nativos são consultados em intervalos de 12 segundos, sem polling em segundo plano ou offline.
+Os resumos completos em `qa-data` sobrevivem à expiração de artifacts. Os índices usam projeções leves; meses maiores têm páginas, sem perder tentativas. As métricas mostradas no histórico usam os casos da página e o denominador explícito. Estado do workflow e resultado de testes são fontes diferentes. Não há percentual fictício; progresso detalhado remoto permanece desligado para manter isolamento de credenciais. Jobs/steps nativos são consultados em intervalos de 12 segundos, sem polling em segundo plano ou offline.
 
 ## Adicionar um teste
 
@@ -93,3 +93,9 @@ Use locators acessíveis ou data-testid observados, `test.step` e asserts reais;
 [Manual de operação](docs/operations.md) cobre Actions, Pages, catálogo stale, artifact/CORS, publicação, reconciliação, alterações de DOM e consumo. [Arquitetura](docs/architecture.md) documenta contratos e armazenamento; [segurança](docs/security.md), o modelo de confiança. Nenhum cron Natura foi habilitado. Nenhuma cobrança ou política organizacional foi alterada.
 
 GitHub é a única infraestrutura e mantém limites de storage, retenção, API e execução. Use artifacts econômicos e execuções manuais limitadas; compare consumo no Billing do owner. Esta aplicação não calcula fatura real. Confira [GitHub Status](https://www.githubstatus.com/) antes de diagnosticar jobs parados como defeito do projeto.
+
+## Contribuir e consultar a validação
+
+A main é protegida com PR e check `verify`, sem aprovação externa obrigatória, force push ou deleção. Use branch/PR e só publique catálogo remoto depois do merge/checkout limpo da branch padrão. Os três casos Natura têm aprovação local e em Actions; consulte [resultados e URLs](docs/validation-report.md).
+
+Filtros de Execuções são aplicados à página atual; ambiente vem dos resumos recentes e pode estar desconhecido enquanto o resultado não existe. Histórico é paginado por mês/tamanho e as métricas informam seu denominador por página.

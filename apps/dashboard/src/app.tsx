@@ -454,7 +454,7 @@ function RunTable({ runs }: { runs: WorkflowRun[] }) {
       </table>
     </div>
   ) : (
-    <Empty>Nenhuma execução encontrada no GitHub.</Empty>
+    <Empty>Nenhuma execução nesta página para os filtros aplicados.</Empty>
   );
 }
 function Overview() {
@@ -558,7 +558,7 @@ function Overview() {
           </div>
           <div className="quality-row">
             <span>Casos registrados</span>
-            <strong>{m.cases}</strong>
+            <strong>{history.data ? m.cases : 'N/D'}</strong>
           </div>
           <div className="quality-row">
             <span>Duração mediana por caso</span>
@@ -583,6 +583,8 @@ function Overview() {
         </div>
         {runs.isPending ? (
           <Empty>Carregando execuções…</Empty>
+        ) : runs.isError ? (
+          <Empty>Execuções indisponíveis. Confira a conexão.</Empty>
         ) : (
           <RunTable runs={runs.data?.workflow_runs.slice(0, 6) ?? []} />
         )}
@@ -594,6 +596,8 @@ type Selection = {
   type: RunRequest['selectionType'];
   value: string;
   label: string;
+  environment?: string;
+  browser?: string;
 };
 function ExecuteDialog({
   catalog,
@@ -623,7 +627,7 @@ function ExecuteDialog({
     ...new Set(candidates.flatMap((t) => t.environments)),
   ];
   const [environment, setEnvironment] = useState(
-    availableEnvironments[0] ?? 'unavailable',
+    selection.environment ?? availableEnvironments[0] ?? 'unavailable',
   );
   const projects = [
     ...new Set(
@@ -632,7 +636,9 @@ function ExecuteDialog({
         .flatMap((t) => t.projects),
     ),
   ];
-  const [browser, setBrowser] = useState(projects[0] ?? 'unavailable');
+  const [browser, setBrowser] = useState(
+    selection.browser ?? projects[0] ?? 'unavailable',
+  );
 
   useEffect(() => {
     ref.current?.showModal();
@@ -757,8 +763,20 @@ function CatalogPage() {
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('');
   const [suiteFilter, setSuiteFilter] = useState('');
+  const [environmentFilter, setEnvironmentFilter] = useState('');
+  const [browserFilter, setBrowserFilter] = useState('');
   const [selection, setSelection] = useState<Selection | null>(null);
   const catalog = query.data;
+  const choose = (value: Selection | null) =>
+    setSelection(
+      value
+        ? {
+            ...value,
+            environment: environmentFilter || undefined,
+            browser: browserFilter || undefined,
+          }
+        : null,
+    );
   const tests =
     catalog?.tests.filter(
       (t) =>
@@ -766,7 +784,9 @@ function CatalogPage() {
           .toLowerCase()
           .includes(search.toLowerCase()) &&
         (!tag || t.tags.includes(tag)) &&
-        (!suiteFilter || t.suite === suiteFilter),
+        (!suiteFilter || t.suite === suiteFilter) &&
+        (!environmentFilter || t.environments.includes(environmentFilter)) &&
+        (!browserFilter || t.projects.includes(browserFilter)),
     ) ?? [];
   return (
     <>
@@ -782,7 +802,7 @@ function CatalogPage() {
           className="primary"
           disabled={!catalog?.tests.length || !!pending}
           onClick={() =>
-            setSelection({ type: 'all', value: '', label: 'todos os testes' })
+            choose({ type: 'all', value: '', label: 'todos os testes' })
           }
         >
           <Play size={16} />
@@ -821,10 +841,42 @@ function CatalogPage() {
             ))}
           </select>
         </label>
-        <span className="muted">{tests.length} teste(s)</span>
+        <label>
+          Ambiente
+          <select
+            value={environmentFilter}
+            onChange={(e) => setEnvironmentFilter(e.target.value)}
+          >
+            <option value="">Todos</option>
+            {[...new Set(catalog?.tests.flatMap((t) => t.environments))].map(
+              (e) => (
+                <option key={e}>{e}</option>
+              ),
+            )}
+          </select>
+        </label>
+        <label>
+          Browser
+          <select
+            value={browserFilter}
+            onChange={(e) => setBrowserFilter(e.target.value)}
+          >
+            <option value="">Todos</option>
+            {[...new Set(catalog?.tests.flatMap((t) => t.projects))].map(
+              (e) => (
+                <option key={e}>{e}</option>
+              ),
+            )}
+          </select>
+        </label>
+        <span className="muted">
+          {catalog ? `${tests.length} teste(s)` : 'Catálogo indisponível'}
+        </span>
       </div>
       {query.isPending ? (
         <Empty>Descobrindo o catálogo…</Empty>
+      ) : query.isError ? (
+        <Empty>Catálogo indisponível. Confira o erro de conexão acima.</Empty>
       ) : !tests.length ? (
         <Empty>
           Sem testes correspondentes. Se o catálogo não existe, execute Generate
@@ -847,7 +899,7 @@ function CatalogPage() {
                 (!tag && new Set(tests.map((t) => t.suite)).size !== 1)
               }
               onClick={() =>
-                setSelection(
+                choose(
                   tag
                     ? { type: 'tag', value: tag, label: `tag ${tag}` }
                     : {
@@ -881,7 +933,7 @@ function CatalogPage() {
                 <button
                   disabled={!!pending}
                   onClick={() =>
-                    setSelection({ type: 'test', value: t.id, label: t.title })
+                    choose({ type: 'test', value: t.id, label: t.title })
                   }
                 >
                   <Play size={15} />
@@ -902,7 +954,7 @@ function CatalogPage() {
         <ExecuteDialog
           catalog={catalog}
           selection={selection}
-          close={() => setSelection(null)}
+          close={() => choose(null)}
         />
       )}
     </>
@@ -912,6 +964,15 @@ function RunsPage() {
   const { session } = useSession();
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState('');
+  const [environment, setEnvironment] = useState('');
+  const [since, setSince] = useState('');
+  const [until, setUntil] = useState('');
+  const history = useData(['history'], () => session.client.history());
+  const environmentFor = (r: WorkflowRun) =>
+    history.data?.runs.find(
+      (e) => e.summary.runId === r.id && e.summary.runAttempt === r.run_attempt,
+    )?.summary.environment ?? 'unknown';
+
   const query = useData(['runs', page], () => session.client.runs(page), true);
   return (
     <>
@@ -919,7 +980,12 @@ function RunsPage() {
         title="Execuções"
         subtitle="Fila e progresso nativos do GitHub Actions, atualizados a cada 12 segundos."
       >
-        <button onClick={() => void query.refetch()}>
+        <button
+          onClick={() => {
+            void query.refetch();
+            void history.refetch();
+          }}
+        >
           <RefreshCw size={16} />
           Atualizar
         </button>
@@ -934,6 +1000,41 @@ function RunsPage() {
             <option value="completed">Concluídas</option>
           </select>
         </label>
+        <label>
+          Ambiente
+          <select
+            value={environment}
+            onChange={(e) => setEnvironment(e.target.value)}
+          >
+            <option value="">Todos</option>
+            <option value="unknown">Sem resumo</option>
+            {[
+              ...new Set(
+                history.data?.runs.flatMap((e) =>
+                  e.summary.environment ? [e.summary.environment] : [],
+                ),
+              ),
+            ].map((e) => (
+              <option key={e}>{e}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Desde (UTC)
+          <input
+            type="date"
+            value={since}
+            onChange={(e) => setSince(e.target.value)}
+          />
+        </label>
+        <label>
+          Até (UTC)
+          <input
+            type="date"
+            value={until}
+            onChange={(e) => setUntil(e.target.value)}
+          />
+        </label>
         <span className="muted">
           Última leitura:{' '}
           {query.dataUpdatedAt
@@ -941,15 +1042,27 @@ function RunsPage() {
             : 'aguardando'}
         </span>
       </div>
-      <ErrorMessage error={query.error} />
+      <p className="muted">
+        Filtros aplicados à página atual; ambiente vem dos resumos recentes.
+        Execuções sem resumo permanecem identificadas como desconhecidas.
+      </p>
+      <ErrorMessage error={query.error ?? history.error} />
       <section className="panel">
-        <RunTable
-          runs={
-            query.data?.workflow_runs.filter(
-              (r) => !filter || r.status === filter,
-            ) ?? []
-          }
-        />
+        {query.isError ? (
+          <Empty>Execuções indisponíveis. Confira o erro acima.</Empty>
+        ) : (
+          <RunTable
+            runs={
+              query.data?.workflow_runs.filter(
+                (r) =>
+                  (!filter || r.status === filter) &&
+                  (!environment || environmentFor(r) === environment) &&
+                  (!since || r.created_at.slice(0, 10) >= since) &&
+                  (!until || r.created_at.slice(0, 10) <= until),
+              ) ?? []
+            }
+          />
+        )}
       </section>
       <div className="pagination">
         <button disabled={page === 1} onClick={() => setPage((p) => p - 1)}>
@@ -1449,9 +1562,12 @@ function HistoryPage() {
     session.client.history(month || undefined, page),
   );
   const [filter, setFilter] = useState('');
+  const [environment, setEnvironment] = useState('');
   const rows =
     selected.data?.runs.filter(
-      (r) => !filter || r.summary.outcome === filter,
+      (r) =>
+        (!filter || r.summary.outcome === filter) &&
+        (!environment || (r.summary.environment ?? 'unknown') === environment),
     ) ?? [];
   const m = metrics(rows.map((r) => r.summary));
   function exportJson() {
@@ -1518,14 +1634,36 @@ function HistoryPage() {
             ))}
           </select>
         </label>
+        <label>
+          Ambiente
+          <select
+            value={environment}
+            onChange={(e) => setEnvironment(e.target.value)}
+          >
+            <option value="">Todos</option>
+            <option value="unknown">Desconhecido</option>
+            {[
+              ...new Set(
+                selected.data?.runs.flatMap((e) =>
+                  e.summary.environment ? [e.summary.environment] : [],
+                ),
+              ),
+            ].map((e) => (
+              <option key={e}>{e}</option>
+            ))}
+          </select>
+        </label>
         <span className="muted">
-          {m.runs} tentativas · {m.cases} casos · aprovação{' '}
+          {selected.data ? m.runs : 'N/D'} tentativas ·{' '}
+          {selected.data ? m.cases : 'N/D'} casos · aprovação{' '}
           {m.passRate === null ? 'N/D' : `${(m.passRate * 100).toFixed(1)}%`} /{' '}
           {m.denominator} conclusivos nesta página
         </span>
       </div>
       <section className="panel">
-        {rows.length ? (
+        {selected.isError ? (
+          <Empty>Histórico indisponível. Confira a conexão.</Empty>
+        ) : rows.length ? (
           <div className="table-wrap">
             <table>
               <thead>

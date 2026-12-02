@@ -1,25 +1,69 @@
 # Relatório de validação
 
-Data: 02/12/2026. Resultados em atualização durante implementação.
+Data: 02/12/2026. Repositório [eduardodallmann/qa-automation-center](https://github.com/eduardodallmann/qa-automation-center). [Dashboard Pages](https://eduardodallmann.github.io/qa-automation-center/).
 
-## Local
+## Ambiente e qualidade local
 
-- Node 24.22.3, pnpm 12.25.1, TypeScript 6.0.3, Playwright 1.65.2, React 19.3.1 e Vite 8.4.1; versões consultadas no registry e fixadas no lockfile.
-- Instalação frozen, lint, typecheck, unitários e build executados. Última bateria unitária: 70/70. Cobertura medida antes dos ajustes finais: 90,55% branches global dos módulos críticos medidos; API 95,41%, ZIP 95,23%, status 88,88%. Wrapper gh em data-store tem cobertura menor e será exercitado pela integração real.
-- Catálogo gerado via suite.allTests: natura-home, natura-search, natura-product-details; nenhum acesso ao alvo durante discovery.
-- Fixture success passou; fixture failure retornou exit 1 e produziu PNG/WebM/trace reais e manifests. Saídas em .local-artifacts/fixture-failure, ignoradas pelo Git.
-- Natura: primeira bateria 1 passou (home), 2 falharam (link oculto no card e interação de busca durante hidratação). Depois da correção, home e product-details passaram; busca passou após aguardar o carregamento legítimo da página, sem waits fixos. Os três casos têm aprovação local; não foi fabricado resultado. Zero retry, um worker, execução limitada.
-- E2E do painel: 16/16 passaram em desktop/mobile. Inclui conexão, catálogo, seleção/dispatch, confirmação, cancel/rerun, histórico, deep link, teclado, ausência de overflow, CORS simulado, artifact expirado e preview real de PNG/WebM/log. Detectou e corrigiu binding incorreto de fetch no browser. Não usa PAT real.
+Node 24.22.3, pnpm 12.25.1, TypeScript 6.0.3, Playwright 1.65.2, React 19.3.1 e Vite 8.4.1; versões consultadas e fixadas no lockfile. TypeScript escolhido conforme peer range do lint. Build esbuild autorizado após revisão. Actions oficiais fixadas no SHA das releases consultadas; actionlint 1.7.12 com SHA256 verificado.
 
-## GitHub
+- `pnpm install --frozen-lockfile`: passou; CI também confirmou instalação em checkout limpo.
+- `pnpm verify`: lint, formato, typecheck, **87 unitários**, build, catálogo, actionlint e secret check passaram.
+- `pnpm test:dashboard:e2e`: **18/18** passaram em Chromium desktop/mobile. API controlada, sem PAT e sem Natura; vídeo/screenshot reais produzidos por fixture de browser.
+- `pnpm test:coverage`: gates de 80% passaram. Medição mais recente antes do último fechamento: **mais de 90% branches** global; API 95,86%, ZIP 95,38%, status 88,88%, índices acima de 96%. O adapter gh em data-store tem 60,52% branches em unitários; exceção documentada e coberta também por bootstrap/publicação/concorrência/reconciliação reais. Não confundir cobertura unitária com integração.
+- `pnpm audit --audit-level high`: nenhuma vulnerabilidade conhecida encontrada na consulta realizada.
+- Descoberta via suite.allTests contém exatamente natura-home, natura-search, natura-product-details. Não acessa o alvo durante --list. Duplicatas, seleção vazia, injeção, ambiente/browser fora da allowlist, UUID/SHA e schema incompatível são testados.
+- ZIP: testes de traversal, symlink, duplicatas, MIME/assinatura/tamanho, bomba, budget, outro run/attempt e cancelamento. Índices: paginação e orçamento, latest limitado e dedupe por run/attempt. Nenhum binário de evidência versionado.
 
-- https://github.com/eduardodallmann/qa-automation-center criado privado via gh, depois tornado público por autorização explícita do usuário; arquivos versionados revisados sem tokens/evidências.
-- Pages habilitado por API, build_type workflow, HTTPS habilitado. URL configurada: https://eduardodallmann.github.io/qa-automation-center/ . Primeiro deploy ainda não verificado.
-- qa-data provisionada por Git Data API com commit sem parents e schemas válidos.
-- Em consulta ao GitHub Status, incidente aberto de Actions/Webhooks desde 16:26 UTC em 02/12/2026, Actions Major Outage; atraso/falha de início pode afetar validação remota. Fonte: https://www.githubstatus.com/ .
+## GitHub e execução real
 
-## Limites e pendências de aceitação
+| Verificação                  | Run / evidência                                                                                                                                                                                  | Resultado                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| CI inicial completo          | [46935479833](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46935479833)                                                                                                  | success, incluindo E2E, cobertura, audit e build                                                                 |
+| CI posterior                 | [46936592009](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46936592009), [46939510532](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46939510532) | success                                                                                                          |
+| Pages                        | [46935506893](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46935506893), [46939511784](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46939511784) | success; site HTTPS verificado com browser                                                                       |
+| Catálogo                     | [46935475780](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46935475780) e pushes posteriores                                                                             | success, SHA e 3 IDs reais                                                                                       |
+| Fixture success / economic   | [46935473038](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46935473038)                                                                                                  | passou; só artifact result; rerun concluiu em attempt 2 e ambos resumos permanecem                               |
+| Fixture failure / standard   | [46935474439](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46935474439)                                                                                                  | failure esperado, não convertido em verde; PNG, WebM, trace, log e resumo reais                                  |
+| Fixture flaky / complete     | [46936983826](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46936983826)                                                                                                  | workflow success e caso flaky; retries 0 failed / 1 passed preservados; 6 referências de evidência               |
+| Cancelamento durante setup   | [46936576411](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46936576411)                                                                                                  | cancelled; finalização parcial sem contagens fictícias; reconciliador reparou outcome para cancelled             |
+| Cancelamento anterior tardio | [46935570754](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46935570754)                                                                                                  | cancelado após caso já ter timeout; resumo conserva falha do teste, distinguindo resultado de estado do workflow |
+| Concorrência real            | validação 894b94ef-4973-476e-a55e-e059d36c6286                                                                                                                                                   | 2 transações simultâneas preservadas; arquivos temporários removidos por commit normal                           |
+| Reconciliação / rebuild      | `pnpm data:reconcile --rebuild-indexes`                                                                                                                                                          | executado; resumos finais preservados, partial reparado, índices/métricas reconstruídos                          |
 
-- Conexão/dispatch reais pela SPA dependem do PAT individual digitado pelo usuário. Credencial do CLI não será copiada para a SPA.
-- CORS autenticado de artifact real no browser ainda não comprovado; fallback de importação em validação com ZIP contendo mídia Playwright real.
-- CI remoto, dispatch, retenção real, cancelamento/rerun e deploy aguardam push/workflows e disponibilidade de Actions. Não marcar como sucesso apenas por workflow aceito ou site configurado.
+Branch qa-data foi criada por Git Data API com commit inicial sem parents, sem trocar branch de trabalho. Writers usam commit com parent exato e force false; conflitos relidos/recalculados. latest e meses agora usam projeções leves com páginas limitadas; resumos completos ficam em history. Testes demonstram índice grande não ultrapassar orçamento nem perder tentativas.
+
+Retenção real da fixture complete: qa-result-a1 expira em **02/03/2027** (90 dias); qa-failures-a1 e qa-report-a1 em **17/12/2026** (15 dias); qa-success-a1 em **05/12/2026** (3 dias). API confirmou roles, sizes e expires_at. HTML report tinha 26 entradas de manifest, todas presentes no download; index.html válido como pacote local. Não foi executado HTML importado no origin do dashboard.
+
+## Browser, Pages e CORS
+
+Chromium **159.0.8154.6**, origem **https://eduardodallmann.github.io/qa-automation-center/**, em 02/12/2026: HTTP **200**, sem pageerror; catálogo/histórico/runs lidos de endpoints públicos reais. ZIP original qa-failures-a1 do run 46935474439 baixado pelo CLI e importado no painel: identidade run/attempt validada, PNG visível, WebM com metadata decodificada, trace disponível para download. Captura de validação em .local-artifacts/pages-real-artifact.png, ignorada pelo Git.
+
+O harness interceptou **somente /user** para uma identidade de teste e retirou Authorization fictícia das demais requisições. Não usou PAT real nem token CLI no browser. Portanto: **API pública/CORS e importação real comprovados; autenticação PAT e download direto autenticado não comprovados**. O fallback de importação funciona e CORS bloqueado foi coberto nos E2E. Script reproduzível: scripts/validate-browser-artifact.ts, após baixar artifacts nos caminhos documentados no script. Nenhuma simulação é distribuída como modo de produção do app.
+
+## Natura: resultados individuais
+
+Acessos limitados, um worker, zero retries, visitante anônimo. Sem carrinho, login, CEP, pagamento ou interceptação de respostas do alvo.
+
+| Caso                   | Local                                        | Actions real                                                                                              |
+| ---------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| natura-home            | passou                                       | passou em [46940866916](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46940866916) |
+| natura-product-details | passou                                       | passou no mesmo run; produto observado no card, sem SKU/preço fixo                                        |
+| natura-search          | passou; diálogo buscar e produto Kaiak reais | primeira execução falhou; correção do diálogo e nova execução em acompanhamento                           |
+
+O run [46938869170](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46938869170) não executou casos: descobriu erro na transformação do input fixture=none. Corrigido no motor/workflow com teste de regressão. No run seguinte (46940866916), 2 passaram e a busca falhou. O trace mostrou troca de header e abertura de um diálogo com input próprio. O teste foi corrigido para abrir e preencher o diálogo acessível buscar e passou localmente; não foi reduzida a assertion de resultado comercial. A execução 46942649780, somente do caso afetado, concluiu success com natura-search passed. Nenhuma assertion foi removida para obter aprovação. Home/detalhe conservaram a aprovação anterior; os três IDs têm resultado real no Actions.
+
+## Limitações e operação
+
+- Usuário precisa inserir PAT individual com Contents read e Actions read/write para operação. Permissão de leitura não prova escrita; não exigir admin na SPA.
+- Progresso remoto detalhado desligado por isolamento de credenciais. Snapshots locais e jobs/steps nativos reais; sem porcentagem fictícia.
+- Windows/macOS: scripts escritos para portabilidade, mas execução nesta sessão foi Linux. actionlint Linux tem instalador; outros sistemas usam release oficial no PATH.
+- Cron Natura e reconciliação automática não habilitados. Nenhum gasto ou política organizacional foi habilitado/alterado.
+- Incidente [GitHub Status](https://www.githubstatus.com/) durante a sessão: Actions major_outage e Webhooks degradado, com atrasos e visibilidade eventual de runs. Rerun foi acompanhado até attempt 2 concluído; não tratar envio aceito como execução concluída.
+
+Itens de aceite dependentes do usuário: PAT digitado na SPA, dispatch/cancel/rerun autenticados pelo próprio usuário e prova de download direto com seu PAT no browser. Todos têm testes controlados e fallback funcional; não alegar essa validação autenticada como realizada.
+
+## Provisionamento final
+
+Repo público autorizado, Pages via Actions/HTTPS, qa-data órfã inicializada e Variables de retenção configuradas por gh. Secret scanning, push protection e atualizações de segurança Dependabot habilitados. main protegida ao final do provisionamento com PR e CI verify, sem reviews externos obrigatórios, force push ou deleção. Nenhuma política organizacional/faturamento alterada.
+
+Filtros do catálogo: nome/ID, suite, tag, ambiente e browser; opções vêm do catálogo. Histórico: mês/página, resultado e ambiente, métricas com denominador por página. Execuções: status, período UTC e ambiente obtido dos resumos recentes; filtros aplicados à página atual, desconhecidos não são inferidos. Sem transformar falha de leitura em lista vazia ou zero fictício.

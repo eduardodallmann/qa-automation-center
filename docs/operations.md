@@ -41,3 +41,9 @@ Retenção: Variables QA_RETENTION_RESULT/FAILURES/SUCCESS/REPORT aceitam inteir
 CORS deve ser testado com PAT inserido pelo próprio usuário no navegador. Autenticação do CLI não é prova de autenticação/CORS na SPA. Não foi transferida credencial CLI ao browser. Resultados por origem/browser, importações e run IDs reais constam em validation-report.md. E2E do painel usa API controlada; o vídeo/screenshot são reais de fixture Playwright. Não confundir isso com download autenticado do Actions.
 
 Estimativa de capacidade: runs/dia × minutos/run × 30 e soma de runs/dia × MiB/role × dias de retenção. São estimativas de volume, não fatura. Confira política e preços vigentes na documentação oficial antes de execução intensiva. Sem cron de exclusão de binários: Actions Artifacts expira automaticamente.
+
+## Índices e upgrade
+
+Os resumos individuais em history são completos. Índices usam projeções leves sem steps/anexos; as páginas mensais têm orçamento de 480 KiB mais ponteiros. `latest` mantém até 100 tentativas sob o mesmo orçamento. O painel pagina o mês e indica denominador por página. `pnpm data:reconcile --rebuild-indexes` reconstrói todos os índices mensais, suas páginas e métricas, sem force push nem alteração de resumos finais. Mudanças de schema exigem atualizar conjuntamente shell e motor antes de expor novo formato.
+
+Publicação de catálogo remoto exige worktree limpo e source SHA igual ao HEAD remoto da branch padrão; commit/push antes do comando. Resultados locais `local-*` ficam em .local-artifacts e não são publicados como execuções Actions.

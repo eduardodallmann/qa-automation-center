@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   GitHubClient,
+  runSchema,
   GitHubError,
   AmbiguousDispatch,
   safeGitHubLink,
@@ -293,3 +294,13 @@ it('histórico mensal usa somente ponteiros de paginação permitidos', async ()
   ).rejects.toThrow('Página mensal');
   await expect(c.history('2026/12', 0)).rejects.toThrow('Página');
 });
+
+it('run queued aceita horário de início desconhecido', () =>
+  expect(
+    runSchema.parse({
+      ...run,
+      status: 'queued',
+      conclusion: null,
+      run_started_at: null,
+    }).run_started_at,
+  ).toBeNull());

@@ -16,7 +16,14 @@ export function catalogFromSuite(
     if (ids.length !== 1)
       throw new Error(`Um ID técnico obrigatório: ${t.title}`);
     const id = ids[0]!.slice(4);
-    const key = `${t.location.file}:${t.location.line}:${t.location.column}:${t.title}`;
+    const ancestors: string[] = [];
+    for (
+      let parent = t.parent;
+      parent && parent.type !== 'project';
+      parent = parent.parent!
+    )
+      ancestors.unshift(parent.title ?? '');
+    const key = `${t.location.file}:${t.location.line}:${t.location.column}:${ancestors.join('/')}::${t.title}`;
     const project = t.parent.project()!.name;
     const existing = grouped.get(id);
     if (existing) {

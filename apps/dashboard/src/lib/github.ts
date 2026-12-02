@@ -18,7 +18,7 @@ export const runSchema = z.object({
   updated_at: z.string(),
   html_url: z.string().url(),
   actor: z.object({ login: z.string() }).nullable().optional(),
-  run_started_at: z.string().optional(),
+  run_started_at: z.string().nullable().optional(),
 });
 export type WorkflowRun = z.infer<typeof runSchema>;
 export const artifactSchema = z.object({

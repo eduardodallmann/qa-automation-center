@@ -92,3 +92,12 @@ it('none do workflow significa execução real e nunca nome de fixture', () => {
   expect(fixtureSelection('failure')).toBe('failure');
   expect(() => fixtureSelection('$(whoami)')).toThrow('Fixture');
 });
+
+it('IDs iguais em describes diferentes são casos distintos mesmo na mesma linha', () => {
+  const a = declaration();
+  const b = declaration();
+  b.parent.title = 'Outra suite';
+  expect(() => catalogFromSuite(config, suite([a, b]), 'a'.repeat(40))).toThrow(
+    'duplicado',
+  );
+});

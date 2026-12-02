@@ -114,7 +114,12 @@ export async function importEvidence(
   const { ZipReader, BlobReader } = await import('@zip.js/zip.js');
   const reader = new ZipReader(new BlobReader(blob), { useWebWorkers: false });
   try {
-    const entries = await reader.getEntries();
+    const entries: Entry[] = [];
+    for await (const entry of reader.getEntriesGenerator()) {
+      entries.push(entry);
+      if (entries.length > ZIP_LIMITS.entries)
+        throw new Error('Arquivos demais no ZIP');
+    }
     validateEntryPaths(entries);
     const entry = entries.find((e) => e.filename === 'manifest.json');
     if (!entry)
