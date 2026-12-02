@@ -9,10 +9,10 @@ const mode = evidenceMode.parse(process.env.QA_EVIDENCE ?? 'standard');
 const output = process.env.QA_OUTPUT ?? '.local-artifacts/current';
 const complete = mode === 'complete' || mode === 'debug';
 export default defineConfig({
-  testDir: process.env.QA_FIXTURE ? './fixtures' : './tests',
-  testMatch: process.env.QA_FIXTURE ? 'pipeline.spec.ts' : '**/*.spec.ts',
+  testDir: './tests',
+  testMatch: '**/*.spec.ts',
   workers: 1,
-  retries: process.env.QA_FIXTURE === 'flaky' ? 1 : 0,
+  retries: 0,
   timeout: 60_000,
   globalTimeout: 600_000,
   expect: { timeout: 12_000 },

@@ -19,6 +19,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    environment: github-pages
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,9 +32,20 @@ jobs:
           node-version: 24.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Build do painel com conexão compartilhada
+        run: |
+          if [ -z "$VITE_QA_DASHBOARD_TOKEN" ]; then
+            echo 'Configure QA_DASHBOARD_TOKEN nos secrets do environment github-pages.' >&2
+            exit 1
+          fi
+          pnpm build
         env:
           QA_BASE_PATH: /qa-automation-center/
+          VITE_QA_DASHBOARD_TOKEN: ${{ secrets.QA_DASHBOARD_TOKEN }}
+          VITE_QA_OWNER: ${{ github.repository_owner }}
+          VITE_QA_REPO: ${{ github.event.repository.name }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

@@ -1,5 +1,7 @@
 # Relatório de validação
 
+> Histórico da implementação inicial. Em 02/12/2026, por solicitação do usuário, foram removidos os unitários, E2E do dashboard e fixtures de pipeline descritos abaixo. O Pages passou a usar PAT compartilhado injetado no build. Consulte implementation-status.md e acceptance-checklist.md para os gates e resultados da revisão atual.
+
 Data: 02/12/2026. Repositório [eduardodallmann/qa-automation-center](https://github.com/eduardodallmann/qa-automation-center). [Dashboard Pages](https://eduardodallmann.github.io/qa-automation-center/).
 
 ## Ambiente e qualidade local

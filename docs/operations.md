@@ -2,6 +2,14 @@
 
 Todos os comandos assumem a pasta do projeto e sessão gh autenticada. Nunca executar gh auth token para transferir credencial ao painel.
 
+## Conexão compartilhada no Pages
+
+O deploy da main lê QA_DASHBOARD_TOKEN do environment github-pages. Cadastrar ou atualizar o secret não altera uma publicação existente: execute Dashboard / Deploy Pages na main para gerar um novo build. O token é público no JavaScript e no artifact do site. Para rotação, revogue o anterior no GitHub, atualize o secret e publique novamente. Não há garantia de evitar detecção ou revogação do token pelo GitHub. Sem secret, o deploy falha explicitamente; desenvolvimento local sem token mantém a conexão manual.
+
+O painel conecta automaticamente na abertura. Se a credencial estiver inválida/expirada, informe o responsável e tente reconectar após republicação. Todas as ações usam a conta do PAT compartilhado. Sair limpa a sessão da aba; recarregar conecta novamente.
+
+CI e deploy não executam suites de testes. Mantêm lint, formato, tipos, build, descoberta sem navegador, actionlint e auditoria. Apenas os casos de negócio do catálogo são executados sob demanda via painel/CLI.
+
 | Situação           | Diagnóstico e recuperação segura                                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 401                | Confira validade do PAT; reconecte. Logout não revoga token remoto.                                                                                            |
@@ -38,7 +46,7 @@ Reconciliação cobre cancelamento e setup sem reporter. Procura artifact result
 
 Retenção: Variables QA_RETENTION_RESULT/FAILURES/SUCCESS/REPORT aceitam inteiros e são limitadas a 1–90 dias. Se organização impor menos, ajuste variables ao limite; falha de upload não é ocultada. O painel mostra expires_at retornado pelo GitHub. Budgets de captura limitam mídia; omissões constam no manifest. HTML em complete/debug contém dependências e pode duplicar evidências; não usar para todas as execuções rotineiras.
 
-CORS deve ser testado com PAT inserido pelo próprio usuário no navegador. Autenticação do CLI não é prova de autenticação/CORS na SPA. Não foi transferida credencial CLI ao browser. Resultados por origem/browser, importações e run IDs reais constam em validation-report.md. E2E do painel usa API controlada; o vídeo/screenshot são reais de fixture Playwright. Não confundir isso com download autenticado do Actions.
+CORS deve ser conferido no navegador com a conexão efetiva do painel. Autenticação do CLI não é prova de autenticação/CORS na SPA. Não foi transferida credencial CLI ao browser. Resultados por origem/browser, importações e run IDs reais constam em validation-report.md; as suites E2E e fixtures citadas na validação inicial são históricas e foram removidas por solicitação do usuário.
 
 Estimativa de capacidade: runs/dia × minutos/run × 30 e soma de runs/dia × MiB/role × dias de retenção. São estimativas de volume, não fatura. Confira política e preços vigentes na documentação oficial antes de execução intensiva. Sem cron de exclusão de binários: Actions Artifacts expira automaticamente.
 

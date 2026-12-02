@@ -180,7 +180,7 @@ export default class ResultsReporter implements Reporter {
       requestId: this.requestId,
       sourceSha: req.sourceSha,
       selection: { type: req.selectionType, value: req.selectionValue },
-      environment: req.fixture ? 'pipeline-fixture' : req.environment,
+      environment: req.environment,
       browser: req.browser,
       evidenceMode: req.evidenceMode,
       startedAt: this.startedAt,

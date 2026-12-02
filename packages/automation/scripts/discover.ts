@@ -18,7 +18,7 @@ export function discover() {
     ],
     {
       stdio: 'inherit',
-      env: { ...process.env, QA_SOURCE_SHA: sourceSha, QA_FIXTURE: '' },
+      env: { ...process.env, QA_SOURCE_SHA: sourceSha },
       shell: false,
     },
   );
