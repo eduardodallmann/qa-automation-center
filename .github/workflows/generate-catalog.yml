@@ -3,12 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - packages/automation/**
-      - packages/shared/**
-      - scripts/**
-      - .github/workflows/generate-catalog.yml
-      - pnpm-lock.yaml
 permissions:
   contents: read
 jobs:

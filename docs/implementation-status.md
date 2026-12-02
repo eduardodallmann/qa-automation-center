@@ -9,20 +9,32 @@ Atualizado em 02/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center
 - Foram removidos os unitários de todos os pacotes/scripts, E2E do dashboard, fixtures de pipeline, scripts de validação dessas suites e dependências exclusivas. Os únicos testes mantidos são os três casos reais Natura que o dashboard executa sob demanda.
 - CI e deploy deixam de executar testes; mantêm verificações estáticas, build e descoberta de catálogo sem acessar o alvo. A main continua protegida por PR e check verify.
 
-## Alterações em andamento
+## Revisão publicada
 
-| Entrega                                                                      | Estado                                                                  |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Conferir secret e política do environment                                    | done: QA_DASHBOARD_TOKEN presente; somente main permitida               |
-| Build usar environment github-pages e injetar secret apenas no step de build | implementado; actionlint aprovado, publicação pendente                  |
-| Conexão automática, reconexão após erro e saída sem loop                     | implementado; lint/tipos/build aprovados, conferência no Pages pendente |
-| Manter conexão manual em builds locais sem token                             | build local sem token aprovado                                          |
-| Remover suites internas, fixtures, comandos e dependências                   | done: lockfile frozen e checks aprovados; 71 pacotes removidos          |
-| PR, merge pela proteção existente e publicação no Pages                      | pendente                                                                |
+| Entrega                                                                      | Estado                                                          |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Conferir secret e política do environment                                    | done: QA_DASHBOARD_TOKEN presente; somente main permitida       |
+| Build usar environment github-pages e injetar secret apenas no step de build | done: build e deploy aprovados em 46994677103                   |
+| Conexão automática, reconexão após erro e saída sem loop                     | done: conexão, saída, reconexão e reload conferidos no Chromium |
+| Manter conexão manual em builds locais sem token                             | build local sem token aprovado                                  |
+| Remover suites internas, fixtures, comandos e dependências                   | done: lockfile frozen e checks aprovados; 71 pacotes removidos  |
+| PR, merge pela proteção existente e publicação no Pages                      | done: PR #1 integrado, verify aprovado e Pages publicado        |
 
-## Resultados anteriores
+## Validação desta revisão
 
 Validação local desta revisão: pnpm install --frozen-lockfile, pnpm verify (lint, formato, TypeScript, build, catálogo de três casos, actionlint e revisão de arquivos versionados) e pnpm audit --audit-level high aprovados. Nenhuma suite interna nem caso Natura foi executado.
+
+- Código publicado: 8bdf20bfca4059b841419bc778cef9c616f05c19, [PR #1](https://github.com/eduardodallmann/qa-automation-center/pull/1).
+- [CI do PR](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46994511721) e [CI da main](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46994676916) aprovados, sem instalar navegador ou executar suites internas.
+- [Deploy Pages](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46994677103) aprovado: build acessou o secret do environment; publicação HTTP 200.
+- [Catálogo](https://github.com/eduardodallmann/qa-automation-center/actions/runs/46994677038) aprovado com os três IDs Natura e sourceSha do código publicado. A geração passa a acompanhar todo push na main, inclusive documentação, para evitar divergência com o SHA revalidado pelo runner. Não executa os casos de negócio.
+- Conferência pontual no Chromium, sem mocks ou suite versionada: conexão automática real com /user HTTP 200; catálogo real com natura-home, natura-product-details e natura-search; nenhum campo de token; saída, reconexão e reload funcionando; zero erros de JavaScript. Nenhuma execução Natura disparada.
+- A inspeção inicial aguardou o catálogo na visão geral, que só consulta execuções/histórico, e atingiu timeout. A conferência foi corrigida para abrir a tela Catálogo; não houve alteração de código nem falha de autenticação (HTTP 200).
+- Proteção da main reconferida: verify obrigatório, administradores incluídos, sem force push e sem relaxamento de regras. Valores de credenciais não foram impressos ou versionados.
+
+Download direto autenticado de artifacts e operações de escrita não foram exercitados nesta revisão. A conferência do navegador validou conexão e leitura reais; importação local de ZIP permanece disponível.
+
+## Resultados anteriores
 
 A implementação inicial entregou catálogo automático, seleção segura, monitoramento/cancelamento/rerun, histórico paginado e métricas, artifacts com retenção e importação local de ZIP. Os três casos Natura passaram no Actions: home e detalhe em 46940866916; busca em 46942649780.
 
