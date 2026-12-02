@@ -339,7 +339,13 @@ export class GitHubClient {
         { ref, inputs },
       );
     } catch (e) {
-      if (e instanceof GitHubError && e.status !== 0) throw e;
+      if (
+        e instanceof GitHubError &&
+        e.status !== 0 &&
+        e.status < 500 &&
+        e.status !== 408
+      )
+        throw e;
       throw new AmbiguousDispatch(request.requestId);
     }
     if (response.status === 204) return null;

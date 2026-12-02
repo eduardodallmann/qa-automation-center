@@ -7,7 +7,7 @@ Data: 02/12/2026. Repositório [eduardodallmann/qa-automation-center](https://gi
 Node 24.22.3, pnpm 12.25.1, TypeScript 6.0.3, Playwright 1.65.2, React 19.3.1 e Vite 8.4.1; versões consultadas e fixadas no lockfile. TypeScript escolhido conforme peer range do lint. Build esbuild autorizado após revisão. Actions oficiais fixadas no SHA das releases consultadas; actionlint 1.7.12 com SHA256 verificado.
 
 - `pnpm install --frozen-lockfile`: passou; CI também confirmou instalação em checkout limpo.
-- `pnpm verify`: lint, formato, typecheck, **87 unitários**, build, catálogo, actionlint e secret check passaram.
+- `pnpm verify`: lint, formato, typecheck, **88 unitários**, build, catálogo, actionlint e secret check passaram.
 - `pnpm test:dashboard:e2e`: **18/18** passaram em Chromium desktop/mobile. API controlada, sem PAT e sem Natura; vídeo/screenshot reais produzidos por fixture de browser.
 - `pnpm test:coverage`: gates de 80% passaram. Medição final: **91,29% branches** global; API 95,86%, ZIP 94,02%, status 88,88%, índices acima de 96%. O adapter gh em data-store tem 60,52% branches em unitários; exceção documentada e coberta também por bootstrap/publicação/concorrência/reconciliação reais. Não confundir cobertura unitária com integração.
 - `pnpm audit --audit-level high`: nenhuma vulnerabilidade conhecida encontrada na consulta realizada.

@@ -304,3 +304,11 @@ it('run queued aceita horário de início desconhecido', () =>
       run_started_at: null,
     }).run_started_at,
   ).toBeNull());
+
+it('HTTP 503 de dispatch é ambíguo e exige correlação sem reenvio', async () => {
+  const f = vi.fn().mockResolvedValue(json({}, 503));
+  await expect(make(f).dispatch(request, 'main')).rejects.toBeInstanceOf(
+    AmbiguousDispatch,
+  );
+  expect(f).toHaveBeenCalledTimes(1);
+});

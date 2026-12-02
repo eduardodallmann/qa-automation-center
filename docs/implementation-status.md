@@ -39,7 +39,7 @@ Incidente Actions/Webhooks confirmado no GitHub Status durante a sessão; houve 
 
 ## Entrega e operação
 
-Implementação concluída. Gates locais: 87 unitários, 18 E2E desktop/mobile, lint/types/build/catalog/actionlint/security; cobertura acima de 90% branches nos módulos medidos. Três casos Natura com aprovação real no Actions (home e detalhe em 46940866916; busca em 46942649780).
+Implementação concluída. Gates locais: 88 unitários, 18 E2E desktop/mobile, lint/types/build/catalog/actionlint/security; cobertura acima de 90% branches nos módulos medidos. Três casos Natura com aprovação real no Actions (home e detalhe em 46940866916; busca em 46942649780).
 
 Painel: https://eduardodallmann.github.io/qa-automation-center/ . Para uso, digitar PAT individual na tela; Contents leitura e Actions leitura/escrita para operadores. Não enviar credencial ao agente. Download direto autenticado via browser permanece sem prova com PAT; importação de ZIP real está comprovada.
 

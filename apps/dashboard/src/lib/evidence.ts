@@ -52,7 +52,7 @@ export async function boundedEntry(
     new WritableStream<Uint8Array>({
       write(chunk) {
         size += chunk.length;
-        if (size > limit || signal?.aborted)
+        if (size > Math.min(limit, entry.uncompressedSize) || signal?.aborted)
           throw new Error('Limite de leitura excedido ou leitura cancelada');
         parts.push(chunk);
       },
