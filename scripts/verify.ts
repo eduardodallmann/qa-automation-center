@@ -10,9 +10,12 @@ for (const script of [
   'security:check',
 ]) {
   console.log(`Verificando ${script}`);
+  const manager = process.env.npm_execpath;
+  if (!manager) throw new Error('Execute este comando com pnpm verify.');
+  const js = /\.[cm]?js$/.test(manager);
   const r = spawnSync(
-    process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
-    [script],
+    js ? process.execPath : manager,
+    [...(js ? [manager] : []), script],
     { stdio: 'inherit', shell: false },
   );
   if (r.status !== 0) process.exit(r.status ?? 1);

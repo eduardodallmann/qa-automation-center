@@ -32,4 +32,5 @@ export async function bootstrap() {
   console.log(`qa-data validada em ${repo.fullName}`);
   return store;
 }
-if (process.argv[1]?.endsWith('/bootstrap-data.ts')) await bootstrap();
+if (process.argv[1]?.replaceAll('\\', '/').endsWith('/bootstrap-data.ts'))
+  await bootstrap();

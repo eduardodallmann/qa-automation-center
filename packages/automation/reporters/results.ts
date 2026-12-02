@@ -42,6 +42,14 @@ export default class ResultsReporter implements Reporter {
       startedAt: string;
     }
   >();
+  private maxFileBytes =
+    Math.min(50, Math.max(1, Number(process.env.QA_MAX_FILE_MB ?? 50))) *
+    1024 *
+    1024;
+  private maxRunBytes =
+    Math.min(100, Math.max(1, Number(process.env.QA_MAX_RUN_MB ?? 100))) *
+    1024 *
+    1024;
   private output = resolve(process.env.QA_OUTPUT ?? '.local-artifacts/current');
   private runId = process.env.GITHUB_RUN_ID ?? `local-${Date.now()}`;
   private runAttempt = Number(process.env.GITHUB_RUN_ATTEMPT ?? 1);
@@ -243,7 +251,12 @@ export default class ResultsReporter implements Reporter {
             attempt.status === t.expectedStatus ? 'success' : 'failures';
           const bytes = statSync(attachment.path).size;
           const name = `${this.id(t)}-${t.parent.project()!.name}-r${attempt.retry}-${counter++}${ext}`;
-          if (bytes > 50 * 1024 * 1024 || size + bytes > 100 * 1024 * 1024) {
+          if (
+            !Number.isFinite(this.maxFileBytes) ||
+            !Number.isFinite(this.maxRunBytes) ||
+            bytes > this.maxFileBytes ||
+            size + bytes > this.maxRunBytes
+          ) {
             manifests[role]!.omitted.push(name);
             continue;
           }

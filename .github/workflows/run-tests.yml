@@ -76,6 +76,8 @@ jobs:
           QA_ENVIRONMENT: ${{ inputs.environment }}
           QA_BROWSER: ${{ inputs.browser }}
           QA_EVIDENCE: ${{ inputs.evidence_mode }}
+          QA_MAX_FILE_MB: ${{ vars.QA_MAX_FILE_MB || '50' }}
+          QA_MAX_RUN_MB: ${{ vars.QA_MAX_RUN_MB || '100' }}
           QA_CATALOG_SHA: ${{ inputs.catalog_sha }}
           QA_FIXTURE: ${{ inputs.fixture == 'none' && '' || inputs.fixture }}
       - name: Preservar diagnóstico de setup

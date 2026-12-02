@@ -117,4 +117,5 @@ function main() {
   );
   process.exitCode = child.status ?? 1;
 }
-if (process.argv[1]?.endsWith('/run-selection.ts')) main();
+if (process.argv[1]?.replaceAll('\\', '/').endsWith('/run-selection.ts'))
+  main();

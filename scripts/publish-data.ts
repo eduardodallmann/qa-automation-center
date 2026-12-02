@@ -108,4 +108,5 @@ async function main() {
     );
   console.log(`Resumo publicado: ${summary.runId}-${summary.runAttempt}`);
 }
-if (process.argv[1]?.endsWith('/publish-data.ts')) await main();
+if (process.argv[1]?.replaceAll('\\', '/').endsWith('/publish-data.ts'))
+  await main();

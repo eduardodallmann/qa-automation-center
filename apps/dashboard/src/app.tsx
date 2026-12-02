@@ -22,6 +22,7 @@ import {
   Navigate,
   useNavigate,
   useParams,
+  useSearchParams,
   Link,
 } from 'react-router-dom';
 import {
@@ -716,6 +717,7 @@ function CatalogPage() {
   const query = useData(['catalog'], () => session.client.catalog());
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('');
+  const [suiteFilter, setSuiteFilter] = useState('');
   const [selection, setSelection] = useState<Selection | null>(null);
   const catalog = query.data;
   const tests =
@@ -724,7 +726,8 @@ function CatalogPage() {
         `${t.title} ${t.id} ${t.description}`
           .toLowerCase()
           .includes(search.toLowerCase()) &&
-        (!tag || t.tags.includes(tag)),
+        (!tag || t.tags.includes(tag)) &&
+        (!suiteFilter || t.suite === suiteFilter),
     ) ?? [];
   return (
     <>
@@ -767,6 +770,18 @@ function CatalogPage() {
             ))}
           </select>
         </label>
+        <label>
+          Suite
+          <select
+            value={suiteFilter}
+            onChange={(e) => setSuiteFilter(e.target.value)}
+          >
+            <option value="">Todas</option>
+            {[...new Set(catalog?.tests.map((t) => t.suite))].map((suite) => (
+              <option key={suite}>{suite}</option>
+            ))}
+          </select>
+        </label>
         <span className="muted">{tests.length} teste(s)</span>
       </div>
       {query.isPending ? (
@@ -788,12 +803,19 @@ function CatalogPage() {
               </span>
             </div>
             <button
-              disabled={!!pending}
+              disabled={
+                !!pending ||
+                (!tag && new Set(tests.map((t) => t.suite)).size !== 1)
+              }
               onClick={() =>
                 setSelection(
                   tag
                     ? { type: 'tag', value: tag, label: `tag ${tag}` }
-                    : { type: 'suite', value: 'smoke', label: 'suite smoke' },
+                    : {
+                        type: 'suite',
+                        value: tests[0]!.suite,
+                        label: `suite ${tests[0]!.suite}`,
+                      },
                 )
               }
             >
@@ -977,6 +999,8 @@ function BlobPreview({
 function RunDetails() {
   const { id = '', attempt: attemptValue = '1' } = useParams();
   const attempt = Number(attemptValue);
+  const [parameters] = useSearchParams();
+  const dateHint = parameters.get('date');
   const { session } = useSession();
   const cache = useQueryClient();
   const [tab, setTab] = useState('Resumo');
@@ -1001,21 +1025,24 @@ function RunDetails() {
     () => session.client.artifacts(id, attempt),
     true,
   );
+  const summaryDate =
+    dateHint ??
+    (run.data?.run_started_at ?? run.data?.created_at)?.slice(0, 10);
   const summary = useQuery({
-    queryKey: [session.key, 'summary', id, attempt],
+    queryKey: [session.key, 'summary', id, attempt, summaryDate],
     queryFn: () =>
-      session.client.summary(
-        id,
-        attempt,
-        (run.data!.run_started_at ?? run.data!.created_at)
-          .slice(0, 10)
-          .replaceAll('-', '/'),
-      ),
-    enabled: !!run.data,
+      session.client.summary(id, attempt, summaryDate!.replaceAll('-', '/')),
+    enabled: !!summaryDate,
     retry: false,
     refetchInterval: run.data?.status === 'completed' ? 15000 : false,
     refetchIntervalInBackground: false,
   });
+  const actionMessage =
+    action.startsWith('Cancelamento') && run.data?.status === 'completed'
+      ? run.data.conclusion === 'cancelled'
+        ? 'Cancelamento confirmado pelo GitHub.'
+        : 'Execução finalizada; confira o estado retornado pelo GitHub.'
+      : action;
   async function perform(kind: 'cancel' | 'rerun' | 'rerun-failed-jobs') {
     if (
       !window.confirm(
@@ -1139,7 +1166,7 @@ function RunDetails() {
       )}
       {action && (
         <p className="notice" role="status">
-          {action}
+          {actionMessage}
         </p>
       )}
       <div className="tabs" role="tablist" aria-label="Detalhes da execução">
@@ -1465,7 +1492,9 @@ function HistoryPage() {
                 {rows.map(({ summary: s }) => (
                   <tr key={`${s.runId}-${s.runAttempt}`}>
                     <td>
-                      <Link to={`/runs/${s.runId}/${s.runAttempt}`}>
+                      <Link
+                        to={`/runs/${s.runId}/${s.runAttempt}?date=${s.startedAt.slice(0, 10)}`}
+                      >
                         #{s.runId} · tentativa {s.runAttempt}
                       </Link>
                     </td>

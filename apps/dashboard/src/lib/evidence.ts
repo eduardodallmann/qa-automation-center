@@ -127,10 +127,13 @@ export async function importEvidence(
     if (manifest.runId !== runId || manifest.runAttempt !== attempt)
       throw new Error('ZIP pertence a outra execução ou tentativa');
     const paths = new Set<string>();
+    const ids = new Set<string>();
     const files = new Map<string, Blob>();
     for (const f of manifest.files) {
-      if (paths.has(f.relativePath)) throw new Error('Manifest duplicado');
+      if (paths.has(f.relativePath) || ids.has(f.id))
+        throw new Error('Manifest duplicado');
       paths.add(f.relativePath);
+      ids.add(f.id);
       const target = entries.find((e) => e.filename === f.relativePath);
       if (!target) throw new Error('Arquivo do manifest ausente');
       if (f.kind === 'report') continue;

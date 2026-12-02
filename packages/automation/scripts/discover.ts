@@ -27,7 +27,7 @@ export function discover() {
     JSON.parse(readFileSync('.local-artifacts/catalog.json', 'utf8')),
   );
 }
-if (process.argv[1]?.endsWith('/discover.ts')) {
+if (process.argv[1]?.replaceAll('\\', '/').endsWith('/discover.ts')) {
   const c = discover();
   console.log(`Catálogo validado: ${c.tests.length} casos; SHA ${c.sourceSha}`);
 }

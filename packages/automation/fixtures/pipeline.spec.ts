@@ -3,6 +3,7 @@ test(
   'Fixture controlada de pipeline',
   { tag: '@id-pipeline-fixture' },
   async ({ page }, info) => {
+    if (process.env.QA_FIXTURE === 'slow') test.setTimeout(360_000);
     await test.step('Renderizar página local controlada', async () => {
       await page.setContent(
         '<html lang="pt-BR"><h1>Fixture QA</h1><p>Sem requisição ao site público.</p></html>',

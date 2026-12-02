@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { summarySchema } from '../packages/shared/src/contracts';
 const path = '.local-artifacts/current/result/summary.json';
@@ -12,7 +13,9 @@ if (!existsSync(path)) {
         schemaVersion: 1,
         runId: process.env.GITHUB_RUN_ID!,
         runAttempt: Number(process.env.GITHUB_RUN_ATTEMPT ?? 1),
-        requestId: process.env.QA_REQUEST_ID ?? randomUUID(),
+        requestId: z.uuid().safeParse(process.env.QA_REQUEST_ID).success
+          ? process.env.QA_REQUEST_ID
+          : randomUUID(),
         sourceSha: process.env.GITHUB_SHA!,
         selection: null,
         environment: null,

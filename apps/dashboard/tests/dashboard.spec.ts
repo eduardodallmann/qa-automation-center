@@ -348,9 +348,9 @@ test('cancelamento solicitado aguarda Actions e rerun é explícito', async ({
   await page.goto('/#/runs/123/1');
   page.on('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Cancelar execução' }).click();
-  await expect(page.getByRole('status')).toContainText(
-    'Cancelamento solicitado',
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Execução finalizada' }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Reexecutar tudo' }),
   ).toBeVisible();
