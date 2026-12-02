@@ -1,0 +1,6 @@
+pnpm-lock.yaml
+.local-artifacts
+coverage
+dist
+node_modules
+QA-AUTOMATION-SPEC.md
