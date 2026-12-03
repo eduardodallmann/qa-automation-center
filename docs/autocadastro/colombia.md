@@ -17,7 +17,11 @@ document, name, phone, region-comuna, email, birthday, gender, address, document
 
 Bloqueado na biometria em 03/12/2026 (Windows, Chromium, `standard`): as etapas até `address` foram concluídas e o caso terminou como ignorado. Ver [Biometria](README.md#biometria).
 
-Com a chave de bypass (03/12/2026): o servidor não aceitou o bypass e o caso terminou como ignorado após `address`. Em duas execuções antes dessa, o telefone voltou vazio após a nova tentativa de gerar o código e o teste falhou; o teste passou a preencher o campo de novo, mas esse caminho ainda não se repetiu para ser confirmado.
+Com a chave de bypass (03/12/2026): o servidor não aceitou o bypass e o caso terminou como ignorado após `address`.
+
+## Instabilidade na geração do código
+
+Em QA (03/12/2026), a gravação do telefone respondeu 400 em parte das execuções (`OTP_GENERATION_FAILED` no `omni-register`, com o serviço de código retornando 400). Entre 22h e 23h59 UTC os logs mostraram 9 falhas e 7 sucessos para a Colômbia. A causa dentro do serviço de código não foi identificada; trocar o prefixo do número não resolveu. O teste faz uma nova tentativa com outro número; se falhar de novo, o caso falha.
 
 ## Não coberto
 
