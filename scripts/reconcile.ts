@@ -17,7 +17,7 @@ import {
 } from '../packages/shared/src/contracts';
 import { safeIntegerId } from '../packages/shared/src/validation';
 import { runSchema, artifactSchema } from '../apps/dashboard/src/lib/github';
-import { importEvidence } from '../apps/dashboard/src/lib/evidence';
+import { readEvidenceArchive } from '../apps/dashboard/src/lib/evidence';
 const execute = promisify(execFile);
 const store = await bootstrap();
 const repo = await repository();
@@ -77,7 +77,7 @@ for (let page = 1; page <= 4; page++) {
             ],
             { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024 },
           );
-          const imported = await importEvidence(
+          const imported = await readEvidenceArchive(
             new Blob([new Uint8Array(stdout)]),
             run.id,
             attempt,

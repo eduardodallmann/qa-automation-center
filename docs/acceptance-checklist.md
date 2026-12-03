@@ -13,6 +13,7 @@
 - [x] Documentado que o PAT fica público e que todas as operações usam a mesma identidade.
 - [x] Infraestrutura exclusivamente GitHub; sem promessa de evitar detecção/revogação do token.
 - [x] Abas carregam evidências reais: screenshot exibido, vídeo reproduzido e trace baixado da execução 46996520179.
-- [x] CSP permite o storage do próprio Actions; importação local do ZIP real conferida sem novo download.
+- [x] CSP permite o storage do próprio Actions e o carregamento direto de evidências.
+- [x] Importação manual de ZIP removida por solicitação do usuário; falhas orientam nova tentativa ou acesso ao GitHub.
 
 Os resultados da implementação inicial, incluindo mídia de artifact real e execuções Natura, constam no relatório histórico validation-report.md. As suites internas citadas ali não são mais mantidas ou executadas.

@@ -100,16 +100,16 @@ export function validateBytes(
     JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   }
 }
-export type ImportedEvidence = {
+export type LoadedEvidence = {
   manifest: EvidenceManifest;
   files: Map<string, Blob>;
 };
-export async function importEvidence(
+export async function readEvidenceArchive(
   blob: Blob,
   runId: string,
   attempt: number,
   signal?: AbortSignal,
-): Promise<ImportedEvidence> {
+): Promise<LoadedEvidence> {
   if (blob.size > ZIP_LIMITS.compressed) throw new Error('ZIP excede 64 MiB');
   const { ZipReader, BlobReader } = await import('@zip.js/zip.js');
   const reader = new ZipReader(new BlobReader(blob), { useWebWorkers: false });
