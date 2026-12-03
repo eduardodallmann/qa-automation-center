@@ -46,6 +46,13 @@ export function gherkinFromSteps(steps: Step[]) {
   }));
 }
 
+/** "03-formulario-vazio" vira "formulario vazio". */
+export function evidenceTitle(label?: string) {
+  if (!label) return 'captura sem nome de passo';
+  if (label === 'screenshot') return 'captura automática ao fim do teste';
+  return label.replace(/^\d+-/, '').replace(/-/g, ' ');
+}
+
 function Shot({ blob, caption }: { blob: Blob; caption: string }) {
   const url = useMemo(() => URL.createObjectURL(blob), [blob]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
@@ -273,7 +280,7 @@ export function ExecutionReport({
                     <Shot
                       key={f.id}
                       blob={blob}
-                      caption={`Evidência ${i + 1} — captura da tentativa ${(f.retry ?? 0) + 1} de "${t.title}" (${f.relativePath}).`}
+                      caption={`Evidência ${i + 1} — ${evidenceTitle(f.label)} (tentativa ${(f.retry ?? 0) + 1}, ${f.relativePath}).`}
                     />
                   ) : null;
                 })}
