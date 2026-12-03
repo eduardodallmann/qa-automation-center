@@ -4,14 +4,18 @@ import {
   type Catalog,
   type RunRequest,
 } from './contracts';
+import { qaEnvironment } from './projects';
 export function selectTests(catalog: Catalog, input: RunRequest) {
   const c = catalogSchema.parse(catalog);
   const r = requestSchema.parse(input);
   if (r.catalogSha && r.catalogSha !== c.sourceSha)
     throw new Error('Catálogo desatualizado: atualize antes de executar.');
+  const environment = qaEnvironment(r.environment);
+  if (!environment) throw new Error('Ambiente não permitido');
   const tests = c.tests
     .filter(
       (t) =>
+        t.system === environment.projectId &&
         t.environments.includes(r.environment) &&
         t.projects.includes(r.browser),
     )

@@ -1,15 +1,9 @@
-export const environments = {
-  'natura-public': {
-    baseURL: 'https://www.natura.com.br/',
-    projects: ['chromium'],
-  },
-} as const;
+import { qaEnvironment } from '../shared/src/projects';
 
 export function resolveEnvironment(environment: string, browser: string) {
-  if (!Object.hasOwn(environments, environment))
-    throw new Error('Ambiente não permitido');
-  const value = environments[environment as keyof typeof environments];
-  if (!(value.projects as readonly string[]).includes(browser))
+  const value = qaEnvironment(environment);
+  if (!value) throw new Error('Ambiente não permitido');
+  if (browser !== 'chromium')
     throw new Error('Browser não configurado para este ambiente');
-  return value;
+  return { ...value, baseURL: new URL(value.url).origin + '/' };
 }

@@ -2,6 +2,7 @@ import type { Reporter, FullConfig, Suite } from '@playwright/test/reporter';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { relative } from 'node:path';
 import { catalogSchema, type Catalog } from '../../shared/src/contracts';
+import { qaEnvironment, qaProject } from '../../shared/src/projects';
 export function catalogFromSuite(
   config: FullConfig,
   suite: Suite,
@@ -61,12 +62,23 @@ export function catalogFromSuite(
       },
     });
   }
-  return catalogSchema.parse({
+  const catalog = catalogSchema.parse({
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
     sourceSha,
     tests: [...grouped.values()].map((v) => v.test),
   });
+  for (const test of catalog.tests) {
+    if (!qaProject(test.system))
+      throw new Error(`Projeto não configurado: ${test.system}`);
+    for (const environment of test.environments) {
+      if (qaEnvironment(environment)?.projectId !== test.system)
+        throw new Error(
+          `Ambiente ${environment} não pertence ao projeto ${test.system}`,
+        );
+    }
+  }
+  return catalog;
 }
 export default class CatalogReporter implements Reporter {
   onBegin(config: FullConfig, suite: Suite) {

@@ -59,6 +59,12 @@ import {
 } from '../../../packages/shared/src/contracts';
 import { selectTests } from '../../../packages/shared/src/validation';
 import { metrics, nativeStatus } from '../../../packages/shared/src/status';
+import {
+  qaProjects,
+  qaProject,
+  qaEnvironment,
+  environmentLabel,
+} from '../../../packages/shared/src/projects';
 type Session = {
   client: GitHubClient;
   login: string;
@@ -668,6 +674,7 @@ function Overview() {
   );
 }
 type Selection = {
+  projectId: string;
   type: RunRequest['selectionType'];
   value: string;
   label: string;
@@ -689,22 +696,27 @@ function ExecuteDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [mode, setMode] = useState<RunRequest['evidenceMode']>('standard');
+  const project = qaProject(selection.projectId)!;
   const candidates = catalog.tests.filter(
     (t) =>
-      selection.type === 'all' ||
-      (selection.type === 'test'
-        ? t.id === selection.value
-        : selection.type === 'suite'
-          ? t.suite === selection.value
-          : t.tags.includes(selection.value)),
+      t.system === selection.projectId &&
+      (selection.type === 'all' ||
+        (selection.type === 'test'
+          ? t.id === selection.value
+          : selection.type === 'suite'
+            ? t.suite === selection.value
+            : t.tags.includes(selection.value))),
   );
-  const availableEnvironments = [
-    ...new Set(candidates.flatMap((t) => t.environments)),
-  ];
+  const availableEnvironments = project.environments
+    .map((entry) => entry.id)
+    .filter((id) => candidates.some((test) => test.environments.includes(id)));
   const [environment, setEnvironment] = useState(
-    selection.environment ?? availableEnvironments[0] ?? 'unavailable',
+    selection.environment &&
+      availableEnvironments.includes(selection.environment)
+      ? selection.environment
+      : (availableEnvironments[0] ?? 'unavailable'),
   );
-  const projects = [
+  const browsers = [
     ...new Set(
       candidates
         .filter((t) => t.environments.includes(environment))
@@ -712,7 +724,7 @@ function ExecuteDialog({
     ),
   ];
   const [browser, setBrowser] = useState(
-    selection.browser ?? projects[0] ?? 'unavailable',
+    selection.browser ?? browsers[0] ?? 'unavailable',
   );
 
   useEffect(() => {
@@ -773,8 +785,11 @@ function ExecuteDialog({
         <p className="eyebrow">NOVA EXECUÇÃO</p>
         <h2>Executar {selection.label}</h2>
         <p>
-          {count} teste(s) · seleção {selection.type}. O workflow validará o
-          catálogo no commit efetivo.
+          <strong>Projeto:</strong> {project.name}
+        </p>
+        <p>
+          {count} teste(s) serão executados neste projeto, no ambiente
+          escolhido.
         </p>
         <label>
           Ambiente
@@ -790,15 +805,29 @@ function ExecuteDialog({
             }}
           >
             {availableEnvironments.map((value) => (
-              <option key={value}>{value}</option>
+              <option key={value} value={value}>
+                {environmentLabel(value, false)}
+              </option>
             ))}
           </select>
         </label>
+        {qaEnvironment(environment) && (
+          <p className="execution-target">
+            <strong>URL do ambiente</strong>
+            <a
+              href={qaEnvironment(environment)!.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {qaEnvironment(environment)!.url}
+            </a>
+          </p>
+        )}
         <label>
           Navegador
           <select value={browser} onChange={(e) => setBrowser(e.target.value)}>
-            {projects.map((project) => (
-              <option key={project}>{project}</option>
+            {browsers.map((value) => (
+              <option key={value}>{value}</option>
             ))}
           </select>
         </label>
@@ -835,6 +864,7 @@ function ExecuteDialog({
 function CatalogPage() {
   const { session, pending } = useSession();
   const query = useData(['catalog'], () => session.client.catalog());
+  const [projectFilter, setProjectFilter] = useState('');
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('');
   const [suiteFilter, setSuiteFilter] = useState('');
@@ -842,182 +872,292 @@ function CatalogPage() {
   const [browserFilter, setBrowserFilter] = useState('');
   const [selection, setSelection] = useState<Selection | null>(null);
   const catalog = query.data;
+  const scopedTests =
+    catalog?.tests.filter(
+      (test) => !projectFilter || test.system === projectFilter,
+    ) ?? [];
+  function selectProject(id: string, environment = '') {
+    setProjectFilter(id);
+    setEnvironmentFilter(environment);
+    setSearch('');
+    setTag('');
+    setSuiteFilter('');
+    setBrowserFilter('');
+  }
   const choose = (value: Selection | null) =>
     setSelection(
       value
         ? {
             ...value,
-            environment: environmentFilter || undefined,
+            environment:
+              qaEnvironment(environmentFilter)?.projectId === value.projectId
+                ? environmentFilter
+                : undefined,
             browser: browserFilter || undefined,
           }
         : null,
     );
-  const tests =
-    catalog?.tests.filter(
-      (t) =>
-        `${t.title} ${t.id} ${t.description}`
-          .toLowerCase()
-          .includes(search.toLowerCase()) &&
-        (!tag || t.tags.includes(tag)) &&
-        (!suiteFilter || t.suite === suiteFilter) &&
-        (!environmentFilter || t.environments.includes(environmentFilter)) &&
-        (!browserFilter || t.projects.includes(browserFilter)),
-    ) ?? [];
+  const tests = scopedTests.filter(
+    (test) =>
+      `${test.title} ${test.id} ${test.description}`
+        .toLowerCase()
+        .includes(search.toLowerCase()) &&
+      (!tag || test.tags.includes(tag)) &&
+      (!suiteFilter || test.suite === suiteFilter) &&
+      (!environmentFilter || test.environments.includes(environmentFilter)) &&
+      (!browserFilter || test.projects.includes(browserFilter)),
+  );
+  const groups = qaProjects
+    .filter((project) => !projectFilter || project.id === projectFilter)
+    .map((project) => ({
+      project,
+      tests: tests.filter((test) => test.system === project.id),
+    }))
+    .filter((group) => group.tests.length > 0);
+  const availableEnvironments = qaProjects
+    .filter((project) => !projectFilter || project.id === projectFilter)
+    .flatMap((project) => project.environments)
+    .filter((environment) =>
+      scopedTests.some((test) => test.environments.includes(environment.id)),
+    );
   return (
     <>
       <PageTitle
         title="Catálogo de testes"
-        subtitle="Testes descobertos diretamente do código Playwright."
+        subtitle="Automações organizadas por projeto e ambiente."
       >
         <button onClick={() => void query.refetch()}>
           <RefreshCw size={16} />
           Atualizar
         </button>
-        <button
-          className="primary"
-          disabled={!catalog?.tests.length || !!pending}
-          onClick={() =>
-            choose({ type: 'all', value: '', label: 'todos os testes' })
-          }
-        >
-          <Play size={16} />
-          Executar todos
-        </button>
       </PageTitle>
       <ErrorMessage error={query.error} />
-      <div className="filterbar">
+      <div className="filterbar catalog-filters">
+        <label>
+          Projeto
+          <select
+            value={projectFilter}
+            onChange={(event) => selectProject(event.target.value)}
+          >
+            <option value="">Todos os projetos</option>
+            {qaProjects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="search">
           <Search size={18} />
           <input
             aria-label="Pesquisar testes"
             placeholder="Pesquisar por nome ou ID…"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
         </label>
         <label>
           Tag
-          <select value={tag} onChange={(e) => setTag(e.target.value)}>
+          <select value={tag} onChange={(event) => setTag(event.target.value)}>
             <option value="">Todas</option>
-            {[...new Set(catalog?.tests.flatMap((t) => t.tags))].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
+            {[...new Set(scopedTests.flatMap((test) => test.tags))].map(
+              (value) => (
+                <option key={value}>{value}</option>
+              ),
+            )}
           </select>
         </label>
         <label>
           Suite
           <select
             value={suiteFilter}
-            onChange={(e) => setSuiteFilter(e.target.value)}
+            onChange={(event) => setSuiteFilter(event.target.value)}
           >
             <option value="">Todas</option>
-            {[...new Set(catalog?.tests.map((t) => t.suite))].map((suite) => (
-              <option key={suite}>{suite}</option>
-            ))}
+            {[...new Set(scopedTests.map((test) => test.suite))].map(
+              (value) => (
+                <option key={value}>{value}</option>
+              ),
+            )}
           </select>
         </label>
         <label>
           Ambiente
           <select
             value={environmentFilter}
-            onChange={(e) => setEnvironmentFilter(e.target.value)}
+            onChange={(event) => setEnvironmentFilter(event.target.value)}
           >
             <option value="">Todos</option>
-            {[...new Set(catalog?.tests.flatMap((t) => t.environments))].map(
-              (e) => (
-                <option key={e}>{e}</option>
-              ),
-            )}
+            {availableEnvironments.map((environment) => (
+              <option key={environment.id} value={environment.id}>
+                {environmentLabel(environment.id, !projectFilter)}
+              </option>
+            ))}
           </select>
         </label>
         <label>
-          Browser
+          Navegador
           <select
             value={browserFilter}
-            onChange={(e) => setBrowserFilter(e.target.value)}
+            onChange={(event) => setBrowserFilter(event.target.value)}
           >
             <option value="">Todos</option>
-            {[...new Set(catalog?.tests.flatMap((t) => t.projects))].map(
-              (e) => (
-                <option key={e}>{e}</option>
+            {[...new Set(scopedTests.flatMap((test) => test.projects))].map(
+              (value) => (
+                <option key={value}>{value}</option>
               ),
             )}
           </select>
         </label>
         <span className="muted">
-          {catalog ? `${tests.length} teste(s)` : 'Catálogo indisponível'}
+          {catalog
+            ? `${tests.length} teste(s) · ${groups.length} projeto(s)`
+            : 'Catálogo indisponível'}
         </span>
       </div>
       {query.isPending ? (
         <Empty>Descobrindo o catálogo…</Empty>
       ) : query.isError ? (
         <Empty>Catálogo indisponível. Confira o erro de conexão acima.</Empty>
-      ) : !tests.length ? (
+      ) : !groups.length ? (
         <Empty>
-          Sem testes correspondentes. Se o catálogo não existe, execute Generate
-          catalog no GitHub.
+          Sem testes correspondentes. Ajuste os filtros ou atualize o catálogo
+          no GitHub.
         </Empty>
       ) : (
-        <section className="panel">
-          <div className="panel-heading">
-            <div>
-              <h2>Automações disponíveis</h2>
-              <span className="muted">
-                {[
-                  ...new Set(tests.map((t) => `${t.system} / ${t.suite}`)),
-                ].join(' · ')}
-              </span>
-            </div>
-            <button
-              disabled={
-                !!pending ||
-                (!tag && new Set(tests.map((t) => t.suite)).size !== 1)
-              }
-              onClick={() =>
-                choose(
-                  tag
-                    ? { type: 'tag', value: tag, label: `tag ${tag}` }
-                    : {
-                        type: 'suite',
-                        value: tests[0]!.suite,
-                        label: `suite ${tests[0]!.suite}`,
-                      },
-                )
-              }
+        <div className="catalog-projects">
+          {groups.map(({ project, tests: projectTests }) => (
+            <section
+              className="panel catalog-project"
+              key={project.id}
+              aria-label={project.name}
             >
-              Executar {tag ? 'tag' : 'suite'}
-            </button>
-          </div>
-          <div className="test-list">
-            {tests.map((t) => (
-              <article className="test-row" key={t.id}>
-                <span className="test-icon">
-                  <FlaskConical size={20} />
-                </span>
-                <div className="test-info">
-                  <h3>{t.title}</h3>
-                  <p>{t.description}</p>
-                  <div className="tags">
-                    <code>{t.id}</code>
-                    {t.tags.map((tag) => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                  <small>{t.file}</small>
+              <div className="panel-heading">
+                <div>
+                  <h2>{project.name}</h2>
+                  <p className="muted">
+                    {project.description} · {projectTests.length} teste(s)
+                  </p>
                 </div>
-                <button
-                  disabled={!!pending}
-                  onClick={() =>
-                    choose({ type: 'test', value: t.id, label: t.title })
-                  }
-                >
-                  <Play size={15} />
-                  Executar
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
+                <div className="actions">
+                  {tag && (
+                    <button
+                      disabled={!!pending}
+                      onClick={() =>
+                        choose({
+                          projectId: project.id,
+                          type: 'tag',
+                          value: tag,
+                          label: `tag ${tag} de ${project.name}`,
+                        })
+                      }
+                    >
+                      Executar tag
+                    </button>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={!!pending}
+                    onClick={() =>
+                      choose({
+                        projectId: project.id,
+                        type: 'all',
+                        value: '',
+                        label: `projeto ${project.name}`,
+                      })
+                    }
+                  >
+                    <Play size={16} />
+                    Executar projeto
+                  </button>
+                </div>
+              </div>
+              <div
+                className="project-environments"
+                aria-label={`Ambientes de ${project.name}`}
+              >
+                {project.environments.map((environment) => (
+                  <div className="project-environment" key={environment.id}>
+                    <button
+                      aria-label={`${project.name}: ${environment.name}`}
+                      aria-pressed={environmentFilter === environment.id}
+                      onClick={() => selectProject(project.id, environment.id)}
+                    >
+                      {environment.name}
+                    </button>
+                    <a
+                      href={environment.url}
+                      title={environment.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {new URL(environment.url).hostname}
+                      <ExternalLink size={12} />
+                    </a>
+                  </div>
+                ))}
+              </div>
+              {[...new Set(projectTests.map((test) => test.suite))].map(
+                (suite) => (
+                  <div className="catalog-suite" key={suite}>
+                    <div className="catalog-suite-heading">
+                      <strong>Suite {suite}</strong>
+                      <button
+                        disabled={!!pending}
+                        onClick={() =>
+                          choose({
+                            projectId: project.id,
+                            type: 'suite',
+                            value: suite,
+                            label: `suite ${suite} de ${project.name}`,
+                          })
+                        }
+                      >
+                        Executar suite
+                      </button>
+                    </div>
+                    <div className="test-list">
+                      {projectTests
+                        .filter((test) => test.suite === suite)
+                        .map((test) => (
+                          <article className="test-row" key={test.id}>
+                            <span className="test-icon">
+                              <FlaskConical size={20} />
+                            </span>
+                            <div className="test-info">
+                              <h3>{test.title}</h3>
+                              <p>{test.description}</p>
+                              <div className="tags">
+                                <code>{test.id}</code>
+                                {test.tags.map((value) => (
+                                  <span key={value}>{value}</span>
+                                ))}
+                              </div>
+                              <small>{test.file}</small>
+                            </div>
+                            <button
+                              disabled={!!pending}
+                              onClick={() =>
+                                choose({
+                                  projectId: project.id,
+                                  type: 'test',
+                                  value: test.id,
+                                  label: test.title,
+                                })
+                              }
+                            >
+                              <Play size={15} />
+                              Executar
+                            </button>
+                          </article>
+                        ))}
+                    </div>
+                  </div>
+                ),
+              )}
+            </section>
+          ))}
+        </div>
       )}
       {catalog && (
         <p className="muted source">
@@ -1035,6 +1175,7 @@ function CatalogPage() {
     </>
   );
 }
+
 function RunsPage() {
   const { session } = useSession();
   const [page, setPage] = useState(1);
@@ -1090,7 +1231,9 @@ function RunsPage() {
                 ),
               ),
             ].map((e) => (
-              <option key={e}>{e}</option>
+              <option key={e} value={e}>
+                {environmentLabel(e)}
+              </option>
             ))}
           </select>
         </label>
@@ -1492,8 +1635,10 @@ function RunDetailsContent() {
             {result ? (
               <>
                 <p className="panel-description">
-                  {result.environment ?? 'Ambiente desconhecido'} ·{' '}
-                  {result.browser ?? 'Browser desconhecido'} ·{' '}
+                  {result.environment
+                    ? environmentLabel(result.environment)
+                    : 'Ambiente desconhecido'}{' '}
+                  · {result.browser ?? 'Browser desconhecido'} ·{' '}
                   {result.evidenceMode ?? 'Captura desconhecida'} ·{' '}
                   {duration(result.durationMs)}
                   {result.partial
@@ -1796,7 +1941,9 @@ function HistoryPage() {
                 ),
               ),
             ].map((e) => (
-              <option key={e}>{e}</option>
+              <option key={e} value={e}>
+                {environmentLabel(e)}
+              </option>
             ))}
           </select>
         </label>
@@ -1835,7 +1982,11 @@ function HistoryPage() {
                     <td>
                       <Status status={s.outcome} />
                     </td>
-                    <td>{s.environment}</td>
+                    <td>
+                      {s.environment
+                        ? environmentLabel(s.environment)
+                        : 'Ambiente desconhecido'}
+                    </td>
                     <td>{date(s.startedAt)}</td>
                     <td>{duration(s.durationMs)}</td>
                   </tr>

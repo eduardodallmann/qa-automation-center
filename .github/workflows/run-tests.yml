@@ -22,7 +22,7 @@ on:
         required: true
         type: choice
         default: natura-public
-        options: [natura-public]
+        options: [natura-public, lp-cadastro-qa, lp-cadastro-prd]
       browser:
         description: Navegador instalado
         required: true
