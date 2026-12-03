@@ -21,3 +21,7 @@ Não adicionar serviços externos nem tentar evitar detecção/revogação de cr
 3. Permitir o storage de artifacts documentado pelo GitHub, carregar o pacote ao abrir cada aba, acumular pacotes de aprovação/falha e mostrar estados explícitos.
 4. Explicar a importação local de ZIP e preservar limites de tamanho/assinatura/execução/tentativa.
 5. Rodar pnpm verify, publicar por PR e conferir screenshot, vídeo, trace e importação usando os artifacts existentes. Não criar suites de testes do projeto.
+
+## Revisão de 03/12/2026 — remover importação manual
+
+A pedido do usuário, remover botão/input de arquivo, handler, ícone, estilos e instruções de importação de ZIP. Manter o parser dos artifacts automáticos e downloads de trace/relatório. Erros orientam nova tentativa ou Abrir no GitHub. Atualizar os documentos operacionais, rodar pnpm verify e publicar por PR, sem suites internas ou nova execução Natura. As referências à importação na validação anterior são históricas.

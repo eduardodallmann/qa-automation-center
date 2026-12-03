@@ -1,5 +1,9 @@
 # QA Automation Center — Especificação de implementação (SDD)
 
+## Revisão autorizada em 03/12/2026 — evidências sem importação manual
+
+Remover a importação manual de ZIP do painel, suas instruções e controles. Essa solicitação substitui o fallback obrigatório de importação na especificação original abaixo. Manter o carregamento automático dos artifacts pelas abas, as validações internas dos pacotes e os downloads de trace/relatório. Se o download falhar, oferecer nova tentativa ou acesso à execução no GitHub. Não criar suites de testes do próprio projeto.
+
 ## Revisão de escopo autorizada em 02/12/2026
 
 Esta revisão prevalece sobre os requisitos originais abaixo que entrarem em conflito:
