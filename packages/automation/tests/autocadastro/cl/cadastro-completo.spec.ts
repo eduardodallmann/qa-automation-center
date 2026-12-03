@@ -10,7 +10,7 @@ import { chile } from '../../../support/autocadastro/paises';
 if (process.platform === 'win32') test.use({ trace: 'off' });
 
 test(
-  'Autocadastro CL chega ao resultado final do cadastro',
+  'Autocadastro | CL | Cadastro completo com biometria - envia o registro',
   {
     tag: [
       '@id-autocadastro-cl-cadastro-completo',

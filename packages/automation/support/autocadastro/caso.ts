@@ -9,7 +9,7 @@ const finalRoute = /registration-(success|rejected)|onboarding-redirect/;
 
 export function anotacoes(pais: Pais) {
   const alcance = pais.biometria
-    ? 'até a biometria, onde fica bloqueado (marcado como ignorado)'
+    ? 'até a biometria, onde fica bloqueado (marcado como ignorado); com o bypass, deve enviar o registro'
     : 'até o resultado: aprovado, rejeitado ou registro enviado';
   return [
     {
@@ -34,7 +34,11 @@ export async function cadastroCompleto(
   if (process.env.QA_MASSA_FILE)
     writeFileSync(
       process.env.QA_MASSA_FILE,
-      JSON.stringify({ document: massa.document, email: massa.email }),
+      JSON.stringify({
+        document: massa.document,
+        email: massa.email,
+        password: massa.password,
+      }),
     );
   const cadastro = new Cadastro(
     page,

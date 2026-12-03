@@ -10,7 +10,7 @@ import { mexico } from '../../../support/autocadastro/paises';
 if (process.platform === 'win32') test.use({ trace: 'off' });
 
 test(
-  'Autocadastro MX chega ao resultado final do cadastro',
+  'Autocadastro | MX | Cadastro completo - envia o registro',
   {
     tag: ['@id-autocadastro-mx-cadastro-completo', '@autocadastro', '@mx'],
     annotation: anotacoes(mexico),

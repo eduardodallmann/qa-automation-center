@@ -78,6 +78,7 @@ interface Linha {
   tempo: string;
   documento: string;
   email: string;
+  senha: string;
   pasta: string;
 }
 
@@ -152,6 +153,7 @@ async function executar(
     ? (JSON.parse(readFileSync(`${pasta}/massa.json`, 'utf8')) as {
         document: string;
         email: string;
+        password: string;
       })
     : undefined;
   const resultado =
@@ -169,17 +171,18 @@ async function executar(
     tempo: `${Math.floor(segundos / 60)}m${String(segundos % 60).padStart(2, '0')}s`,
     documento: massa?.document ?? '-',
     email: massa?.email ?? '-',
+    senha: massa?.password ?? '-',
     pasta,
   };
 }
 
 function tabela(linhas: Linha[]) {
   return [
-    '| # | País | Resultado | Última etapa | Tempo | Documento | E-mail | Evidência |',
-    '| - | - | - | - | - | - | - | - |',
+    '| # | País | Resultado | Última etapa | Tempo | Documento | E-mail | Senha | Evidência |',
+    '| - | - | - | - | - | - | - | - | - |',
     ...linhas.map(
       (l) =>
-        `| ${l.numero} | ${l.pais} | ${l.resultado} | ${l.etapa} | ${l.tempo} | ${l.documento} | ${l.email} | ${l.pasta} |`,
+        `| ${l.numero} | ${l.pais} | ${l.resultado} | ${l.etapa} | ${l.tempo} | ${l.documento} | ${l.email} | ${l.senha} | ${l.pasta} |`,
     ),
   ].join('\n');
 }

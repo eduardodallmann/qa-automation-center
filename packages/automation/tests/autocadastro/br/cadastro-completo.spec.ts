@@ -10,7 +10,7 @@ import { brasil } from '../../../support/autocadastro/paises';
 if (process.platform === 'win32') test.use({ trace: 'off' });
 
 test(
-  'Autocadastro BR chega ao resultado final do cadastro',
+  'Autocadastro | BR | Cadastro completo com biometria - envia o registro',
   {
     tag: [
       '@id-autocadastro-br-cadastro-completo',

@@ -10,7 +10,7 @@ import { colombia } from '../../../support/autocadastro/paises';
 if (process.platform === 'win32') test.use({ trace: 'off' });
 
 test(
-  'Autocadastro CO chega ao resultado final do cadastro',
+  'Autocadastro | CO | Cadastro completo com biometria - envia o registro',
   {
     tag: [
       '@id-autocadastro-co-cadastro-completo',

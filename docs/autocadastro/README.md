@@ -37,7 +37,7 @@ pnpm autocadastro:lote -- --pedido ec,pe,mx --simultaneos 3
 
 `--pedido` lista `país[:quantidade]` (até 30 cadastros). Cada um roda em processo, massa e pasta próprios; a falha de um não interrompe os demais. `--simultaneos` vai de 1 a 3 (padrão 2) e `--evidence` segue os modos da central (padrão `standard`).
 
-O resultado fica em `.local-artifacts/lote/<data>/resumo.md` (não versionado), com país, resultado, última etapa, tempo, documento e e-mail sintéticos e a pasta da evidência. O log de cada cadastro é `execucao.log`. Para repetir o que falhou, rode um novo pedido só com aquele país.
+O resultado fica em `.local-artifacts/lote/<data>/resumo.md` (não versionado), com país, resultado, última etapa, tempo, documento, e-mail e senha sintéticos e a pasta da evidência. O log de cada cadastro é `execucao.log`. Para repetir o que falhou, rode um novo pedido só com aquele país.
 
 Países com biometria aparecem como `BLOQUEADO`: o cadastro não é concluído. O comando ainda não está disponível no painel nem no GitHub Actions.
 
