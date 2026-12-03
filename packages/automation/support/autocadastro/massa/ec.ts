@@ -1,8 +1,5 @@
-import { randomInt } from 'node:crypto';
-
-const digits = (length: number) =>
-  Array.from({ length }, () => randomInt(10)).join('');
-const pick = <T>(values: readonly T[]) => values[randomInt(values.length)]!;
+import type { Massa } from '../pais';
+import { digits, pessoa } from './comum';
 
 /** Cédula sintética com dígito verificador módulo 10 (coeficientes 2 e 1). */
 export function cedulaEc() {
@@ -15,20 +12,11 @@ export function cedulaEc() {
   return `${body}${(10 - (sum % 10)) % 10}`;
 }
 
-export function massaEc() {
-  const firstName = pick(['Mario', 'Lucia', 'Andres', 'Carla', 'Diego']);
-  const lastName = `${pick(['Vera', 'Mora', 'Paz', 'Rios', 'Leon'])} ${pick(['Salas', 'Cueva', 'Andrade', 'Ortiz'])}`;
-  const unique = `${Date.now().toString(36)}${digits(4)}`;
+export function massaEc(): Massa {
   return {
+    ...pessoa('ec'),
     document: cedulaEc(),
-    firstName,
-    lastName,
-    name: `${firstName} ${lastName}`,
     phone: `9${digits(8)}`,
-    email: `qa-ec-${unique}@tuamaeaquelaursa.com`,
-    birthday: '30/01/1990',
-    // 10 caracteres: senhas longas deixam o botão da etapa desabilitado.
-    password: `Qa@${digits(6)}x`,
     address: {
       zipCode: '01000',
       direction: 'Calle QA',
@@ -38,4 +26,3 @@ export function massaEc() {
     },
   };
 }
-export type MassaEc = ReturnType<typeof massaEc>;

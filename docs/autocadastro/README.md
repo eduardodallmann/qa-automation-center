@@ -1,12 +1,31 @@
 # Autocadastro
 
-Automação Playwright do autocadastro, um arquivo por país. Países migrados: [Equador](equador.md).
+Automação Playwright do autocadastro, um arquivo por país. Países migrados: [Equador](equador.md) e [Peru](peru.md).
 
 ## Organização
 
-- `packages/automation/tests/autocadastro/<pais>/`: casos de negócio.
-- `packages/automation/pages/autocadastro/`: page objects (`base.ts` comum e um por país).
-- `packages/automation/support/autocadastro/`: massa sintética, evidências, variáveis e gerador de documento.
+Tudo fica em `packages/automation/`:
+
+| Caminho                           | Conteúdo                                           |
+| --------------------------------- | -------------------------------------------------- |
+| `tests/autocadastro/<pais>/`      | Um caso por país, só com identificação e anotações |
+| `pages/autocadastro/base.ts`      | Interações genéricas (preencher, avançar, listas)  |
+| `pages/autocadastro/cadastro.ts`  | Etapas do cadastro, comuns aos países              |
+| `support/autocadastro/paises.ts`  | O que muda por país                                |
+| `support/autocadastro/massa/`     | Massa sintética                                    |
+| `support/autocadastro/caso.ts`    | Percurso do início ao resultado                    |
+| `support/autocadastro/documento/` | Gerador de documento (Python)                      |
+
+## Adicionar um país
+
+1. Criar a massa em `massa/<pais>.ts` e declarar o país em `paises.ts`.
+2. Incluir o layout do documento em `documento/generate_document.py`.
+3. Criar o caso em `tests/autocadastro/<pais>/`.
+4. Rodar em QA e documentar o que foi observado.
+
+## Levar para outro repositório
+
+Copiar as três pastas `autocadastro` (tests, pages e support) e `docs/autocadastro/`. Elas não importam código das outras partes da central. No destino são necessários Playwright, Python com Pillow, o projeto `autocadastro` com o ambiente `autocadastro-qa` (ou um `baseURL` equivalente), as variáveis abaixo e os templates de documento.
 
 ## Configuração
 
@@ -15,12 +34,12 @@ Em `.env.local` (não versionado) ou no ambiente:
 | Variável                    | Uso                                                                                         |
 | --------------------------- | ------------------------------------------------------------------------------------------- |
 | `QA_MOCK_OTP`               | Código de verificação simulado de QA. No Actions, Variable do repositório com o mesmo nome. |
-| `QA_DOCUMENT_TEMPLATES_DIR` | Pasta com `ci_ec_front.png` e `ci_ec_back.png`.                                             |
+| `QA_DOCUMENT_TEMPLATES_DIR` | Pasta com `ci_ec_{front,back}.png` e `dni_pe_{front,back}.png`.                             |
 | `QA_PYTHON`                 | Opcional: executável do Python.                                                             |
 
 Requer Python 3 com Pillow.
 
-Os templates do documento **não são versionados**: o repositório é público, eles imitam um documento de identidade e `pnpm security:check` proíbe PNG. No Actions eles vêm dos secrets `QA_EC_FRONT_1..2` e `QA_EC_BACK_1..5` (base64 de JPEG qualidade 90, dividido pelo limite de 48 KB por secret), restaurados só quando o ambiente é `autocadastro-qa`.
+Os templates do documento **não são versionados**: o repositório é público, eles imitam um documento de identidade e `pnpm security:check` proíbe PNG. No Actions eles vêm dos secrets `QA_EC_FRONT_1..2` e `QA_EC_BACK_1..5` (base64 de JPEG qualidade 90, dividido pelo limite de 48 KB por secret), restaurados só quando o ambiente é `autocadastro-qa`. Os templates do Peru ainda não estão nos secrets: o caso PE não roda no Actions.
 
 Em Windows, o `actionlint` 1.7.12 precisa estar no `PATH` para o `pnpm verify`.
 
