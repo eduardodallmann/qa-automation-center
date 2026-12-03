@@ -52,6 +52,7 @@ import {
   type WorkflowRun,
 } from './lib/github';
 import { readEvidenceArchive, type LoadedEvidence } from './lib/evidence';
+import { ExecutionReport } from './report';
 import {
   requestSchema,
   type Catalog,
@@ -1506,6 +1507,7 @@ function RunDetailsContent() {
       Trace: 'trace',
     } as Record<string, string>
   )[tab];
+  const reportCatalog = useData(['catalog'], () => session.client.catalog());
   async function openTab(nextTab: string) {
     setTab(nextTab);
     const nextKind = (
@@ -1514,6 +1516,7 @@ function RunDetailsContent() {
         Screenshots: 'screenshot',
         Vídeos: 'video',
         Trace: 'trace',
+        Relatório: 'screenshot',
       } as Record<string, string>
     )[nextTab];
     if (!nextKind) return;
@@ -1611,19 +1614,25 @@ function RunDetailsContent() {
         </p>
       )}
       <div className="tabs" role="tablist" aria-label="Detalhes da execução">
-        {['Resumo', 'Steps', 'Logs', 'Screenshots', 'Vídeos', 'Trace'].map(
-          (t) => (
-            <button
-              key={t}
-              role="tab"
-              aria-selected={tab === t}
-              disabled={busy}
-              onClick={() => void openTab(t)}
-            >
-              {t}
-            </button>
-          ),
-        )}
+        {[
+          'Resumo',
+          'Steps',
+          'Relatório',
+          'Logs',
+          'Screenshots',
+          'Vídeos',
+          'Trace',
+        ].map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            disabled={busy}
+            onClick={() => void openTab(t)}
+          >
+            {t}
+          </button>
+        ))}
       </div>
       {tab === 'Resumo' && (
         <>
@@ -1715,6 +1724,43 @@ function RunDetailsContent() {
             ))}
           </section>
         </>
+      )}
+      {tab === 'Relatório' && (
+        <section className="panel report-panel">
+          <div className="panel-heading no-print">
+            <div>
+              <h2>Relatório da execução</h2>
+              <p className="muted">
+                Apresentação do resultado, Gherkin, passo a passo e evidências.
+                Para gerar o PDF, use Exportar PDF e escolha “Salvar como PDF”.
+              </p>
+            </div>
+            <button disabled={!result} onClick={() => window.print()}>
+              <Download size={15} />
+              Exportar PDF
+            </button>
+          </div>
+          {busy && (
+            <p className="notice no-print" role="status">
+              Carregando evidências…
+            </p>
+          )}
+          {result ? (
+            <ExecutionReport
+              runId={id}
+              attempt={attempt}
+              actor={run.data?.actor?.login}
+              link={run.data?.html_url}
+              result={result}
+              catalog={reportCatalog.data}
+              evidence={loadedEvidence}
+            />
+          ) : (
+            <Empty>
+              Aguardando o resumo do reporter para montar o relatório.
+            </Empty>
+          )}
+        </section>
       )}
       {tab === 'Steps' && (
         <section className="panel">

@@ -1085,3 +1085,141 @@ dialog label {
     padding: 1.4rem;
   }
 }
+/* Relatório de execução */
+.report {
+  color: #132334;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.report h1 {
+  font-size: 1.8rem;
+  margin: 0.2rem 0 0.6rem;
+}
+.report h2 {
+  font-size: 1.15rem;
+  margin: 1.6rem 0 0.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 2px solid #132334;
+}
+.report h3 {
+  font-size: 0.9rem;
+  margin: 1.1rem 0 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #3b4a5c;
+}
+.report-eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #627184;
+}
+.report-verdict {
+  display: inline-block;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  font-weight: 700;
+  background: #e6edf4;
+}
+.report-verdict[data-outcome='passed'] {
+  background: #dcf5e4;
+  color: #14683a;
+}
+.report-verdict[data-outcome='failed'],
+.report-verdict[data-outcome='timed_out'] {
+  background: #fde2e2;
+  color: #9b1c1c;
+}
+.report-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.5rem 1.2rem;
+  margin: 0.8rem 0;
+}
+.report-field dt {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  color: #627184;
+}
+.report-field dd {
+  margin: 0;
+  font-weight: 600;
+  word-break: break-word;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.6rem 0;
+}
+.report-table th,
+.report-table td {
+  border: 1px solid #c9d3de;
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.report-table th {
+  background: #eef2f6;
+}
+.report-gherkin,
+.report-error {
+  background: #f4f6f9;
+  border-left: 4px solid #132334;
+  padding: 0.7rem 1rem;
+  white-space: pre-wrap;
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+.report-error {
+  border-left-color: #9b1c1c;
+}
+.report-figure {
+  margin: 0.8rem 0;
+  break-inside: avoid;
+}
+.report-figure img,
+.report-figure video {
+  max-width: 100%;
+  border: 1px solid #c9d3de;
+}
+.report-figure figcaption {
+  font-size: 0.8rem;
+  color: #3b4a5c;
+}
+.report-case {
+  break-before: page;
+}
+.report-footer {
+  margin-top: 2rem;
+  font-size: 0.75rem;
+  color: #627184;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body:has(.report-panel) aside,
+  body:has(.report-panel) .topbar,
+  body:has(.report-panel) .page-title,
+  body:has(.report-panel) .run-toolbar,
+  body:has(.report-panel) .tabs,
+  body:has(.report-panel) .notice,
+  body:has(.report-panel) section.panel:not(.report-panel),
+  body:has(.report-panel) .shell footer,
+  .no-print {
+    display: none !important;
+  }
+  body:has(.report-panel) .workspace {
+    margin-left: 0;
+  }
+  body:has(.report-panel) main,
+  body:has(.report-panel) .report-panel {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .report {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
