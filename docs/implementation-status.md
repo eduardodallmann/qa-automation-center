@@ -142,3 +142,10 @@ Windows, Chromium sem janela, `standard`, Node 24.12.0, com `QA_TEST_AUTOMATION_
 - BR: APROVADO no `pnpm qa:run` e em lote com 2.
 - AR, CL e CO: bypass não aceito pelo servidor; ignorados após `address`.
 - CO falhou antes disso em 2 execuções na geração do código (telefone vazio após a nova tentativa); o teste passou a preencher de novo.
+## Modo local do painel (03/12/2026)
+
+Branch `local/dev` (não mergeada). `pnpm dev:local` sobe `scripts/local-runner.ts` e o Vite com `VITE_QA_MODE=local`; ver README. O comportamento padrão do painel e da CLI não muda.
+
+Validado (Windows, Chromium headless, Node 24.12.0, pnpm 12.25.1): lint, formato (`--end-of-line auto`, por causa do `core.autocrlf` local), tipos, build, catálogo e revisão de arquivos. `workflows:check` não rodou (actionlint ausente; workflows inalterados). Ponta a ponta pelo painel com `lp-cadastro-home` em `lp-cadastro-qa`, `complete`: aprovado; screenshot, vídeo, trace e relatório baixados; histórico, reexecução e cancelamento funcionaram. Autocadastro não foi executado pelo modo local.
+
+Observado: a aba Logs não carrega sozinha quando o resumo está completo (comportamento já existente do painel); usar "Carregar evidências" no resumo da execução.

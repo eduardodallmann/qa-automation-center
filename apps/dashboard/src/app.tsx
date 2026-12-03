@@ -51,6 +51,7 @@ import {
   safeGitHubLink,
   type WorkflowRun,
 } from './lib/github';
+import { LocalClient, type DashboardClient } from './lib/local';
 import { readEvidenceArchive, type LoadedEvidence } from './lib/evidence';
 import { ExecutionReport } from './report';
 import {
@@ -67,7 +68,7 @@ import {
   environmentLabel,
 } from '../../../packages/shared/src/projects';
 type Session = {
-  client: GitHubClient;
+  client: DashboardClient;
   login: string;
   defaultBranch: string;
   key: string;
@@ -76,6 +77,18 @@ type Session = {
 const sharedToken = (import.meta.env.VITE_QA_DASHBOARD_TOKEN ?? '').trim();
 const dashboardOwner = import.meta.env.VITE_QA_OWNER ?? 'eduardodallmann';
 const dashboardRepo = import.meta.env.VITE_QA_REPO ?? 'qa-automation-center';
+// Modo local (pnpm dev:local): só no servidor de desenvolvimento, sem token.
+const localMode =
+  import.meta.env.DEV && import.meta.env.VITE_QA_MODE === 'local';
+function localSession(): Session {
+  return {
+    client: new LocalClient(dashboardOwner, dashboardRepo),
+    login: 'local',
+    defaultBranch: 'main',
+    key: 'local',
+    shared: false,
+  };
+}
 type Pending = { uuid: string; message: string };
 const Context = createContext<{
   session: Session;
@@ -2142,7 +2155,9 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(() =>
+    localMode ? localSession() : null,
+  );
   const [pending, setPending] = useState<Pending | null>(null);
   const [autoConnect, setAutoConnect] = useState(true);
   const onConnect = useCallback((s: Session) => {
@@ -2152,6 +2167,7 @@ export default function App() {
       window.location.hash = '/';
   }, []);
   function logout() {
+    if (localMode) return queryClient.clear();
     session?.client.clear();
     queryClient.clear();
     setPending(null);
