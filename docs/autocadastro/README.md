@@ -1,6 +1,6 @@
 # Autocadastro
 
-Automação Playwright do autocadastro, um arquivo por país. Países migrados: [Equador](equador.md) e [Peru](peru.md).
+Automação Playwright do autocadastro, um arquivo por país. Países migrados: [Equador](equador.md), [Peru](peru.md), [México](mexico.md), [Brasil](brasil.md), [Argentina](argentina.md), [Colômbia](colombia.md) e [Chile](chile.md). Brasil, Argentina, Colômbia e Chile ficam [bloqueados na biometria](#biometria).
 
 ## Organização
 
@@ -26,6 +26,12 @@ Tudo fica em `packages/automation/`:
 ## Levar para outro repositório
 
 Copiar as três pastas `autocadastro` (tests, pages e support) e `docs/autocadastro/`. Elas não importam código das outras partes da central. No destino são necessários Playwright, Python com Pillow, o projeto `autocadastro` com o ambiente `autocadastro-qa` (ou um `baseURL` equivalente), as variáveis abaixo e os templates de documento.
+
+## Biometria
+
+BR, AR, CO e CL exigem biometria. O caso percorre o cadastro até a rota `document-upload`, registra a captura e termina como ignorado ("BLOQUEADO"): não conta como sucesso. No navegador automatizado a tela ficou em branco (só o cabeçalho), então o bloqueio é reconhecido pela rota; a causa não foi confirmada.
+
+Planejado, **ainda não implementado**: o desenvolvimento está preparando um bypass por header (nome previsto: algo como `x-automation-x`), com o token guardado em secret. Quando o nome e o comportamento forem definidos, o header entra só para os países com `biometria` e o desvio de bloqueio sai de `caso.ts`.
 
 ## Configuração
 

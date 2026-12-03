@@ -107,7 +107,12 @@ export class CadastroBase {
     for (let i = 0; i < expected; i++) {
       const list = lists.nth(i);
       await expect(list).toBeEnabled({ timeout: 30_000 });
-      await list.click();
+      // Em alguns países clicar só no campo não abre a lista.
+      const arrow = list
+        .locator('xpath=..')
+        .getByRole('button', { name: 'Open', exact: true });
+      if (await arrow.isVisible()) await arrow.click();
+      else await list.click();
       const option = this.page
         .getByRole('option')
         .filter({ visible: true })

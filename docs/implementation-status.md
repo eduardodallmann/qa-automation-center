@@ -105,3 +105,12 @@ GitHub Actions: Variable `QA_MOCK_OTP` e secrets dos templates criados. Execuç�
 Caso `autocadastro-pe-cadastro-completo` e separação entre etapas comuns e dados de país. Validado localmente (Windows, Chromium, `standard`): PE e EC aprovados, ambos com REGISTRO ENVIADO.
 
 Execução do EC no GitHub Actions (run 47149121306): HTTP 403 "Access Denied" da Akamai na primeira tela do omni-register de QA; causa da regra não confirmada.
+
+## Autocadastro BR, AR, CO, CL e MX (03/12/2026)
+
+Branch `feat/autocadastro-br-ar-co-cl-mx`. Validado localmente (Windows, Chromium, `standard`):
+
+- MX: REGISTRO ENVIADO. EC (REGISTRO ENVIADO) e PE (APROVADO) repetidos após as mudanças no código compartilhado.
+- BR, AR, CO e CL: bloqueados na biometria (ignorados), com as etapas anteriores concluídas.
+
+Pendente: bypass de biometria por header com token em secret (não implementado) e execução no GitHub Actions (bloqueio Akamai).
