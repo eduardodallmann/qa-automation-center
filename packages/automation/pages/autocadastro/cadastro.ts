@@ -117,14 +117,20 @@ export class Cadastro extends CadastroBase {
           .getByRole('button', { name: /inténtalo de nuevo/i })
           .click();
         await expect(codeError).toBeHidden();
-        // A tela pode voltar com o campo de telefone vazio.
+        // A tela volta com o telefone vazio (pouco depois de o erro sumir):
+        // preenche de novo, com outro número.
         const phone = this.field('phone');
-        if ((await phone.count()) && !(await phone.inputValue())) {
-          await this.fill(phone, this.massa.phone);
+        if (
+          await phone
+            .waitFor({ timeout: 10_000 })
+            .then(() => true)
+            .catch(() => false)
+        ) {
+          await this.page.waitForTimeout(2_000);
+          await this.fill(phone, this.pais.massa().phone);
           await expect(this.continueButton()).toBeEnabled();
-        }
-        if (await this.continueButton().isEnabled())
           await this.continueButton().click();
+        }
       }
       await this.waitFor(next, 'código de verificação ou próxima etapa');
       if (await this.otpInput().isVisible()) {
