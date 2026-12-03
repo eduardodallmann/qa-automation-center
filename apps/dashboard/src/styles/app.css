@@ -1164,7 +1164,10 @@ dialog label {
 .report-gherkin,
 .report-error {
   background: #f4f6f9;
+  color: #132334;
   border-left: 4px solid #132334;
+  max-height: none;
+  overflow: visible;
   padding: 0.7rem 1rem;
   white-space: pre-wrap;
   font-family: ui-monospace, monospace;

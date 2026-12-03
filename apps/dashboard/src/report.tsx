@@ -273,7 +273,7 @@ export function ExecutionReport({
                     <Shot
                       key={f.id}
                       blob={blob}
-                      caption={`Evidência ${i + 1} — captura da tentativa ${(f.retry ?? 0) + 1} de "${t.title}" (${f.relativePath}). Mostra o estado da página ao fim da execução${t.status === 'passed' ? ', confirmando a validação final' : ', no ponto da falha'}.`}
+                      caption={`Evidência ${i + 1} — captura da tentativa ${(f.retry ?? 0) + 1} de "${t.title}" (${f.relativePath}).`}
                     />
                   ) : null;
                 })}
