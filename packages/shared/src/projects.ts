@@ -41,6 +41,18 @@ export const qaProjects: readonly QaProject[] = [
       },
     ],
   },
+  {
+    id: 'autocadastro',
+    name: 'Autocadastro',
+    description: 'Autocadastro de consultoria de beleza por país.',
+    environments: [
+      {
+        id: 'autocadastro-qa',
+        name: 'QA',
+        url: 'https://cadastro-experiencia-omni-register.qa.naturacloud.com/document?company=natura&country=ec',
+      },
+    ],
+  },
 ];
 
 export function qaProject(id: string) {
