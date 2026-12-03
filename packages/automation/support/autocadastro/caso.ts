@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
 import { Cadastro } from '../../pages/autocadastro/cadastro';
 import { gerarDocumento } from './documento/gerar';
 import { criarEvidencia } from './evidencia';
@@ -29,6 +30,12 @@ export async function cadastroCompleto(
 ) {
   test.setTimeout(480_000);
   const massa = pais.massa();
+  // Na execução em lote, informa quem foi cadastrado (dados sintéticos).
+  if (process.env.QA_MASSA_FILE)
+    writeFileSync(
+      process.env.QA_MASSA_FILE,
+      JSON.stringify({ document: massa.document, email: massa.email }),
+    );
   const cadastro = new Cadastro(
     page,
     criarEvidencia(page, testInfo),
