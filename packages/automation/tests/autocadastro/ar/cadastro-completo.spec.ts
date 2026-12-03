@@ -10,7 +10,7 @@ import { argentina } from '../../../support/autocadastro/paises';
 if (process.platform === 'win32') test.use({ trace: 'off' });
 
 test(
-  'Autocadastro AR chega ao resultado final do cadastro',
+  'Autocadastro | AR | Cadastro completo com biometria - envia o registro',
   {
     tag: [
       '@id-autocadastro-ar-cadastro-completo',

@@ -10,7 +10,7 @@ import { peru } from '../../../support/autocadastro/paises';
 if (process.platform === 'win32') test.use({ trace: 'off' });
 
 test(
-  'Autocadastro PE chega ao resultado final do cadastro',
+  'Autocadastro | PE | Cadastro completo - envia o registro',
   {
     tag: ['@id-autocadastro-pe-cadastro-completo', '@autocadastro', '@pe'],
     annotation: anotacoes(peru),

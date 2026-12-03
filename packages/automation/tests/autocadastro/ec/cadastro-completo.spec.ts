@@ -10,7 +10,7 @@ import { equador } from '../../../support/autocadastro/paises';
 if (process.platform === 'win32') test.use({ trace: 'off' });
 
 test(
-  'Autocadastro EC chega ao resultado final do cadastro',
+  'Autocadastro | EC | Cadastro completo - envia o registro',
   {
     tag: ['@id-autocadastro-ec-cadastro-completo', '@autocadastro', '@ec'],
     annotation: anotacoes(equador),

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { writeFileSync } from 'node:fs';
 import { Cadastro } from '../../pages/autocadastro/cadastro';
 import { gerarDocumento } from './documento/gerar';
 import { criarEvidencia } from './evidencia';
@@ -8,7 +9,7 @@ const finalRoute = /registration-(success|rejected)|onboarding-redirect/;
 
 export function anotacoes(pais: Pais) {
   const alcance = pais.biometria
-    ? 'até a biometria, onde fica bloqueado (marcado como ignorado)'
+    ? 'até a biometria, onde fica bloqueado (marcado como ignorado); com o bypass, deve enviar o registro'
     : 'até o resultado: aprovado, rejeitado ou registro enviado';
   return [
     {
@@ -29,6 +30,16 @@ export async function cadastroCompleto(
 ) {
   test.setTimeout(480_000);
   const massa = pais.massa();
+  // Na execução em lote, informa quem foi cadastrado (dados sintéticos).
+  if (process.env.QA_MASSA_FILE)
+    writeFileSync(
+      process.env.QA_MASSA_FILE,
+      JSON.stringify({
+        document: massa.document,
+        email: massa.email,
+        password: massa.password,
+      }),
+    );
   const cadastro = new Cadastro(
     page,
     criarEvidencia(page, testInfo),

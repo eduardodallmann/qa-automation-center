@@ -15,6 +15,7 @@ Tudo fica em `packages/automation/`:
 | `support/autocadastro/massa/`     | Massa sintética                                    |
 | `support/autocadastro/caso.ts`    | Percurso do início ao resultado                    |
 | `support/autocadastro/documento/` | Gerador de documento (Python)                      |
+| `scripts/autocadastro-lote.ts`    | Vários cadastros independentes                     |
 
 ## Adicionar um país
 
@@ -26,6 +27,19 @@ Tudo fica em `packages/automation/`:
 ## Levar para outro repositório
 
 Copiar as três pastas `autocadastro` (tests, pages e support) e `docs/autocadastro/`. Elas não importam código das outras partes da central. No destino são necessários Playwright, Python com Pillow, o projeto `autocadastro` com o ambiente `autocadastro-qa` (ou um `baseURL` equivalente), as variáveis abaixo e os templates de documento.
+
+## Vários cadastros (local)
+
+```bash
+pnpm autocadastro:lote -- --pedido br:5
+pnpm autocadastro:lote -- --pedido ec,pe,mx --simultaneos 3
+```
+
+`--pedido` lista `país[:quantidade]` (até 30 cadastros). Cada um roda em processo, massa e pasta próprios; a falha de um não interrompe os demais. `--simultaneos` vai de 1 a 3 (padrão 2) e `--evidence` segue os modos da central (padrão `standard`).
+
+O resultado fica em `.local-artifacts/lote/<data>/resumo.md` (não versionado), com país, resultado, última etapa, tempo, documento, e-mail e senha sintéticos e a pasta da evidência. O log de cada cadastro é `execucao.log`. Para repetir o que falhou, rode um novo pedido só com aquele país.
+
+Países com biometria aparecem como `BLOQUEADO`: o cadastro não é concluído. O comando ainda não está disponível no painel nem no GitHub Actions.
 
 ## Biometria
 
