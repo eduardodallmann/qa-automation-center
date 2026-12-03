@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { Evidencia } from '../../support/autocadastro/evidencia';
 import { requiredEnv } from '../../support/autocadastro/env';
 import type { Massa, Pais } from '../../support/autocadastro/pais';
@@ -39,14 +39,21 @@ export class Cadastro extends CadastroBase {
   async currentStep() {
     const route = this.route() || 'document';
     if (route !== 'document') return route;
-    for (const name of ['document', 'name', 'phone', 'email', 'birthday'])
+    for (const name of [
+      'document',
+      'postalcode',
+      'name',
+      'phone',
+      'email',
+      'birthday',
+    ])
       if (await this.field(name).count()) return name;
     return 'document';
   }
 
   readonly steps: Record<string, () => Promise<void>> = {
     document: async () => {
-      const terms = this.page.getByRole('checkbox').filter({ visible: true });
+      const terms = this.page.locator('input[name="acceptTerms"]');
       // A hidratação pode limpar o campo depois do preenchimento.
       await expect(async () => {
         await this.fill(this.field('document'), this.massa.document);
@@ -89,10 +96,31 @@ export class Cadastro extends CadastroBase {
       const left = async () =>
         !['phone', 'phone-validator', 'phone-edit'].includes(this.route()) &&
         !(await this.field('phone').count());
-      await this.waitFor(
-        async () => (await this.otpInput().isVisible()) || (await left()),
-        'código de verificação ou próxima etapa',
+      const next = async () =>
+        (await this.otpInput().isVisible()) || (await left());
+      // Em QA a geração do código falha às vezes; a própria tela oferece uma
+      // nova tentativa, usada uma única vez e registrada na execução.
+      const codeError = this.page.getByText(
+        /error al generar el código de verificación/i,
       );
+      await expect(async () =>
+        expect((await codeError.isVisible()) || (await next())).toBe(true),
+      ).toPass({ timeout: 60_000 });
+      if (await codeError.isVisible()) {
+        await this.evidence('erro-ao-gerar-codigo');
+        test.info().annotations.push({
+          type: 'observacao',
+          description:
+            'Falha ao gerar o código de verificação; usada uma nova tentativa.',
+        });
+        await this.page
+          .getByRole('button', { name: /inténtalo de nuevo/i })
+          .click();
+        await expect(codeError).toBeHidden();
+        if (await this.continueButton().isEnabled())
+          await this.continueButton().click();
+      }
+      await this.waitFor(next, 'código de verificação ou próxima etapa');
       if (await this.otpInput().isVisible()) {
         await this.otpInput().fill(requiredEnv('QA_MOCK_OTP'));
         await this.waitFor(left, 'avanço após o código');
@@ -109,7 +137,35 @@ export class Cadastro extends CadastroBase {
       await this.advance('validacao-telefone', 90_000);
     },
     'region-comuna': async () => {
-      await this.chooseFirstOptions(this.pais.listasDeLocalizacao);
+      await this.chooseFirstOptions(this.pais.listasDeLocalizacao!);
+      await this.advance('localizacao');
+    },
+    postalcode: async () => {
+      await this.fill(this.field('postalcode'), this.massa.postalCode!);
+      await this.advance('cep');
+    },
+    direction: async () => {
+      // Nesta tela as listas voltavam a ficar vazias depois de escolhidas.
+      // Hipótese: a captura de página inteira redimensiona a janela e reinicia
+      // a consulta do código postal. Com a janela mais alta o passo passou.
+      await this.page.setViewportSize({ width: 1440, height: 1200 });
+      await this.fill(this.field('postalCode'), this.massa.postalCode!);
+      // Estado e Ciudad (bloqueados) são preenchidos pela consulta do código
+      // postal; escolher antes disso faz as listas serem reiniciadas.
+      await expect
+        .poll(
+          () =>
+            this.page
+              .locator('input:disabled')
+              .evaluateAll(
+                (inputs) =>
+                  inputs.length > 0 &&
+                  inputs.every((i) => (i as HTMLInputElement).value !== ''),
+              ),
+          { message: 'consulta do código postal', timeout: 60_000 },
+        )
+        .toBe(true);
+      await this.chooseFirstOptions(this.pais.listasDeLocalizacao!);
       await this.advance('localizacao');
     },
     email: async () => {
@@ -140,9 +196,12 @@ export class Cadastro extends CadastroBase {
       await this.advance('origem-de-ingressos');
     },
     address: async () => {
-      for (const [name, value] of Object.entries(this.massa.address))
-        if (await this.field(name).count())
-          await this.fill(this.field(name), value);
+      // Campos preenchidos e bloqueados pelo código postal são mantidos.
+      for (const [name, value] of Object.entries(this.massa.address)) {
+        const field = this.field(name);
+        if ((await field.count()) && (await field.first().isEditable()))
+          await this.fill(field, value);
+      }
       await this.advance('endereco');
     },
     password: async () => {

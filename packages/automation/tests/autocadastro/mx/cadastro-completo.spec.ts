@@ -1,0 +1,19 @@
+import { test } from '@playwright/test';
+import {
+  anotacoes,
+  cadastroCompleto,
+} from '../../../support/autocadastro/caso';
+import { mexico } from '../../../support/autocadastro/paises';
+
+// No Windows, gravar o trace deste fluxo longo estoura o limite global de 10 min.
+// Vídeo, capturas e relatório continuam conforme o modo de evidência.
+if (process.platform === 'win32') test.use({ trace: 'off' });
+
+test(
+  'Autocadastro MX chega ao resultado final do cadastro',
+  {
+    tag: ['@id-autocadastro-mx-cadastro-completo', '@autocadastro', '@mx'],
+    annotation: anotacoes(mexico),
+  },
+  ({ page }, testInfo) => cadastroCompleto(mexico, page, testInfo),
+);

@@ -7,10 +7,13 @@ import type { Pais } from './pais';
 const finalRoute = /registration-(success|rejected)|onboarding-redirect/;
 
 export function anotacoes(pais: Pais) {
+  const alcance = pais.biometria
+    ? 'até a biometria, onde fica bloqueado (marcado como ignorado)'
+    : 'até o resultado: aprovado, rejeitado ou registro enviado';
   return [
     {
       type: 'description',
-      description: `Cria um cadastro sintético (${pais.nome}) em QA, do documento até o resultado: aprovado, rejeitado ou registro enviado.`,
+      description: `Cria um cadastro sintético (${pais.nome}) em QA, do documento ${alcance}.`,
     },
     { type: 'system', description: 'autocadastro' },
     { type: 'suite', description: 'regressao' },
@@ -58,6 +61,18 @@ export async function cadastroCompleto(
     expect(step, 'A mesma etapa não pode repetir').not.toBe(previous);
     const run = cadastro.steps[step];
     if (!run) throw new Error(`Etapa não mapeada: ${step}`);
+    if (step === 'document-upload' && pais.biometria) {
+      // A tela da biometria fica em branco no navegador automatizado, então não
+      // há elemento dela para validar: o bloqueio é reconhecido pela rota.
+      await page
+        .waitForLoadState('networkidle', { timeout: 10_000 })
+        .catch(() => {});
+      await cadastro.evidence('bloqueio-biometria');
+      test.skip(
+        true,
+        `BLOQUEADO: ${pais.nome} exige biometria; aguardando o bypass de automação. Etapas anteriores concluídas.`,
+      );
+    }
     console.log(`${new Date().toISOString()} etapa ${step}`);
     await test.step(`Etapa ${step}`, run);
     previous = step;
