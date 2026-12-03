@@ -99,3 +99,9 @@ Validado localmente (Windows, Chromium, Node 24.22.3, pnpm 12.25.1):
 - Com trace ligado, `--evidence complete` chegou a APROVADO, mas estourou o limite global de 10 min no encerramento.
 
 GitHub Actions: Variable `QA_MOCK_OTP` e secrets dos templates criados. Execução no Actions pendente (o workflow só roda na `main`).
+
+## Autocadastro PE e organização por país (03/12/2026)
+
+Caso `autocadastro-pe-cadastro-completo` e separação entre etapas comuns e dados de país. Validado localmente (Windows, Chromium, `standard`): PE e EC aprovados, ambos com REGISTRO ENVIADO.
+
+Execução do EC no GitHub Actions (run 47149121306): HTTP 403 "Access Denied" da Akamai na primeira tela do omni-register de QA; causa da regra não confirmada.

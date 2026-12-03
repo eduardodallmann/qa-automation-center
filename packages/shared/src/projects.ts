@@ -49,7 +49,7 @@ export const qaProjects: readonly QaProject[] = [
       {
         id: 'autocadastro-qa',
         name: 'QA',
-        url: 'https://cadastro-experiencia-omni-register.qa.naturacloud.com/document?company=natura&country=ec',
+        url: 'https://cadastro-experiencia-omni-register.qa.naturacloud.com/',
       },
     ],
   },

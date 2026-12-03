@@ -1,15 +1,19 @@
-import { expect } from '@playwright/test';
-import { requiredEnv } from '../../support/autocadastro/env';
-import type { MassaEc } from '../../support/autocadastro/massa/ec';
-import { CadastroBase } from './base';
+import { expect, type Page } from '@playwright/test';
 import type { Evidencia } from '../../support/autocadastro/evidencia';
-import type { Page } from '@playwright/test';
+import { requiredEnv } from '../../support/autocadastro/env';
+import type { Massa, Pais } from '../../support/autocadastro/pais';
+import { CadastroBase } from './base';
 
-export class CadastroEc extends CadastroBase {
+/**
+ * Etapas do autocadastro simples. São comuns aos países; o que muda entre eles
+ * está descrito em `Pais`.
+ */
+export class Cadastro extends CadastroBase {
   constructor(
     page: Page,
     evidence: Evidencia,
-    private readonly massa: MassaEc,
+    private readonly pais: Pais,
+    private readonly massa: Massa,
     private readonly documents: () => { front: string; back: string },
   ) {
     super(page, evidence);
@@ -17,10 +21,13 @@ export class CadastroEc extends CadastroBase {
 
   async open() {
     const response = await this.page.goto(
-      '/document?company=natura&country=ec',
+      `/document?company=natura&country=${this.pais.codigo}`,
       { waitUntil: 'domcontentloaded' },
     );
-    expect(response?.ok(), 'Cadastro EC deve responder com sucesso').toBe(true);
+    expect(
+      response?.ok(),
+      'A primeira tela do cadastro deve responder com sucesso',
+    ).toBe(true);
     await this.page
       .waitForLoadState('networkidle', { timeout: 10_000 })
       .catch(() => {});
@@ -102,7 +109,7 @@ export class CadastroEc extends CadastroBase {
       await this.advance('validacao-telefone', 90_000);
     },
     'region-comuna': async () => {
-      await this.chooseFirstOptions(3);
+      await this.chooseFirstOptions(this.pais.listasDeLocalizacao);
       await this.advance('localizacao');
     },
     email: async () => {
@@ -164,6 +171,13 @@ export class CadastroEc extends CadastroBase {
       await expect(confirm).toBeHidden({ timeout: 90_000 });
     };
 
+    if (this.pais.documentoNoUpload) {
+      await this.page
+        .getByRole('radio', { name: this.pais.documentoNoUpload })
+        .check();
+      await this.advance('tipo-de-documento');
+    }
+
     await expect(
       this.page.getByRole('button', { name: /enviar foto/i }),
     ).toBeVisible();
@@ -173,27 +187,16 @@ export class CadastroEc extends CadastroBase {
 
     await expect(sendBack).toBeEnabled({ timeout: 90_000 });
     await this.evidence('documento-frente-enviado');
-    const chooser = this.page
-      .waitForEvent('filechooser', { timeout: 10_000 })
-      .catch(() => null);
+    // O reverso abre o seletor de arquivo direto pelo botão.
+    const chooser = this.page.waitForEvent('filechooser');
     await sendBack.click();
-    const opened = await chooser;
-    console.log(`Reverso abriu seletor de arquivo: ${Boolean(opened)}`);
-    if (opened) await opened.setFiles(documents.back);
-    else {
-      console.log(await this.page.locator('body').ariaSnapshot());
-      await input.setInputFiles(documents.back);
-    }
+    await (await chooser).setFiles(documents.back);
     await review('reverso');
     await this.waitFor(
       async () => this.route() !== 'document-upload',
       'saída do envio do documento',
       180_000,
-    ).catch(async (error) => {
-      console.log(this.page.url());
-      console.log(await this.page.locator('body').ariaSnapshot());
-      throw error;
-    });
+    );
   }
 
   async submitted() {
