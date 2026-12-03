@@ -20,7 +20,7 @@ Em `.env.local` (não versionado) ou no ambiente:
 
 Requer Python 3 com Pillow.
 
-Os templates do documento **não são versionados**: o repositório é público, eles imitam um documento de identidade e `pnpm security:check` proíbe PNG. Por isso a etapa de upload ainda não roda no GitHub Actions; falta definir uma origem privada para os arquivos.
+Os templates do documento **não são versionados**: o repositório é público, eles imitam um documento de identidade e `pnpm security:check` proíbe PNG. No Actions eles vêm dos secrets `QA_EC_FRONT_1..2` e `QA_EC_BACK_1..5` (base64 de JPEG qualidade 90, dividido pelo limite de 48 KB por secret), restaurados só quando o ambiente é `autocadastro-qa`.
 
 Em Windows, o `actionlint` 1.7.12 precisa estar no `PATH` para o `pnpm verify`.
 

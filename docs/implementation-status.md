@@ -98,4 +98,4 @@ Validado localmente (Windows, Chromium, Node 24.22.3, pnpm 12.25.1):
 - `--evidence economic`: aprovado em 2,7 min, resultado APROVADO.
 - Com trace ligado, `--evidence complete` chegou a APROVADO, mas estourou o limite global de 10 min no encerramento.
 
-Pendente: execução no GitHub Actions (Variable `QA_MOCK_OTP` e origem privada dos templates do documento; sem eles a etapa de upload falha).
+GitHub Actions: Variable `QA_MOCK_OTP` e secrets dos templates criados. Execução no Actions pendente (o workflow só roda na `main`).

@@ -32,4 +32,4 @@ Os três desfechos contam como sucesso do fluxo. O resultado obtido fica na anot
 
 ## Não coberto
 
-Landing page, validações negativas por campo, biometria, e-mail de boas-vindas, viewport mobile e execução no GitHub Actions.
+Landing page, validações negativas por campo, biometria, e-mail de boas-vindas, viewport mobile e execução no GitHub Actions (configurada, ainda não executada).

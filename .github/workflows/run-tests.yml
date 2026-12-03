@@ -64,6 +64,22 @@ jobs:
       - run: pip install pillow==12.1.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
+      - name: Restaurar templates da cédula
+        if: inputs.environment == 'autocadastro-qa'
+        run: |
+          dir="$RUNNER_TEMP/qa-documentos"
+          mkdir -p "$dir"
+          printf '%s' "$FRONT_1" "$FRONT_2" | base64 -d > "$dir/ci_ec_front.png"
+          printf '%s' "$BACK_1" "$BACK_2" "$BACK_3" "$BACK_4" "$BACK_5" | base64 -d > "$dir/ci_ec_back.png"
+          echo "QA_DOCUMENT_TEMPLATES_DIR=$dir" >> "$GITHUB_ENV"
+        env:
+          FRONT_1: ${{ secrets.QA_EC_FRONT_1 }}
+          FRONT_2: ${{ secrets.QA_EC_FRONT_2 }}
+          BACK_1: ${{ secrets.QA_EC_BACK_1 }}
+          BACK_2: ${{ secrets.QA_EC_BACK_2 }}
+          BACK_3: ${{ secrets.QA_EC_BACK_3 }}
+          BACK_4: ${{ secrets.QA_EC_BACK_4 }}
+          BACK_5: ${{ secrets.QA_EC_BACK_5 }}
       - name: Executar seleção validada
         id: tests
         continue-on-error: true
