@@ -37,7 +37,7 @@ pnpm qa:run -- --tag search --environment natura-public --browser chromium --evi
 pnpm dev:local
 ```
 
-Sobe o executor local (`127.0.0.1:5174`) e o painel em http://127.0.0.1:5173 (use esse endereço, não `localhost`), sem token nem login. O catálogo vem do checkout atual e as execuções rodam nesta máquina, uma por vez, em `.local-artifacts/runs/<requestId>/`; nada é publicado no GitHub. O modo só existe no servidor de desenvolvimento com `VITE_QA_MODE=local` (definido pelo `dev:local`); o build publicado não muda. O executor só aceita a origem do painel local. Variáveis dos testes continuam vindo de `.env.local` na raiz.
+Sobe o executor local (`127.0.0.1:5174`) e o painel em http://127.0.0.1:5173 (use esse endereço, não `localhost`), sem token nem login. O catálogo vem do checkout atual e as execuções rodam nesta máquina, uma por vez, em `.local-artifacts/runs/<requestId>/`; nada é publicado no GitHub. O modo só existe no servidor de desenvolvimento com `VITE_QA_MODE=local` (definido pelo `dev:local`); o build publicado não muda. O executor só aceita a origem do painel local. No modo local, o diálogo de execução não oferece a produção da LP (`lp-cadastro-prd`). Variáveis dos testes continuam vindo de `.env.local` na raiz.
 
 ## Conectar no painel
 

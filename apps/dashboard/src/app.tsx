@@ -723,6 +723,8 @@ function ExecuteDialog({
   );
   const availableEnvironments = project.environments
     .map((entry) => entry.id)
+    // Modo local: produção da LP só com pedido explícito, fora do diálogo.
+    .filter((id) => !(localMode && id === 'lp-cadastro-prd'))
     .filter((id) => candidates.some((test) => test.environments.includes(id)));
   const [environment, setEnvironment] = useState(
     selection.environment &&
