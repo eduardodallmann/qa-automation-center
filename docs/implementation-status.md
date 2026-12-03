@@ -134,3 +134,11 @@ Windows, Chromium com janela (Playwright CLI com `--headed`), ambiente `autocada
 - Chave não encontrada nos artifacts das duas execuções nem no diff.
 - Na execução aprovada o reporter da central falhou no encerramento (ENOENT em `result/request.json`), porque a chamada direta não criou o arquivo; na reprovada ele foi criado antes e não houve erro.
 - AR, CO e CL não foram executados com a chave. `pnpm verify` completo não foi executado (`pnpm` fora do PATH).
+
+## Bypass sem janela e demais países (03/12/2026)
+
+Windows, Chromium sem janela, `standard`, Node 24.12.0, com `QA_TEST_AUTOMATION_KEY`:
+
+- BR: APROVADO no `pnpm qa:run` e em lote com 2.
+- AR, CL e CO: bypass não aceito pelo servidor; ignorados após `address`.
+- CO falhou antes disso em 2 execuções na geração do código (telefone vazio após a nova tentativa); o teste passou a preencher de novo.

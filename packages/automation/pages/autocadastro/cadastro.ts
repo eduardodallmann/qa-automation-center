@@ -117,6 +117,12 @@ export class Cadastro extends CadastroBase {
           .getByRole('button', { name: /inténtalo de nuevo/i })
           .click();
         await expect(codeError).toBeHidden();
+        // A tela pode voltar com o campo de telefone vazio.
+        const phone = this.field('phone');
+        if ((await phone.count()) && !(await phone.inputValue())) {
+          await this.fill(phone, this.massa.phone);
+          await expect(this.continueButton()).toBeEnabled();
+        }
         if (await this.continueButton().isEnabled())
           await this.continueButton().click();
       }

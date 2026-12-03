@@ -16,16 +16,12 @@ document, name, phone, postalcode, email, birthday, gender, address, document-up
 
 ## Resultado
 
-Bloqueado na biometria em 03/12/2026 (Windows, Chromium, `standard`): as etapas até `address` foram concluídas e o caso terminou como ignorado. Ver [Biometria](README.md#biometria).
+Com `QA_TEST_AUTOMATION_KEY`, em QA (03/12/2026, Windows, Chromium, `standard`):
 
-## Bypass de biometria
+- sem janela, aprovado: `pnpm qa:run` (1 cadastro) e lote (2 cadastros), todos APROVADO;
+- com janela: APROVADO e, com `QA_BIOMETRIA_RESULTADO=reproved`, BIOMETRIA REPROVADA, com a tela "Não foi possível validar o documento!".
 
-Ver [Biometria](README.md#biometria). Validado em QA em 03/12/2026 (Windows, Chromium com janela, `standard`):
-
-- aprovado (padrão): cadastro concluído com resultado APROVADO;
-- `QA_BIOMETRIA_RESULTADO=reproved`: BIOMETRIA REPROVADA, com a tela "Não foi possível validar o documento!".
-
-O `pnpm qa:run` não aceita `--headed`; a execução com janela foi feita chamando o Playwright CLI diretamente com `--headed`.
+Sem a chave, o caso para na biometria e fica ignorado. Ver [Biometria](README.md#biometria).
 
 ## Não coberto
 
