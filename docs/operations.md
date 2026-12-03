@@ -10,13 +10,13 @@ O painel conecta automaticamente na abertura. Se a credencial estiver inválida/
 
 CI e deploy não executam suites de testes. Mantêm lint, formato, tipos, build, descoberta sem navegador, actionlint e auditoria. Apenas os casos de negócio do catálogo são executados sob demanda via painel/CLI.
 
-## Abrir evidências e importar ZIP
+## Abrir evidências
 
 Abrir Screenshots, Vídeos ou Trace inicia o download do pacote correspondente. Complete/debug gera captura inclusive em testes aprovados; standard preserva mídia de falhas; economic não grava essa mídia. Pacotes de aprovação e falha são acumulados na sessão da execução.
 
-Se o download falhar, use Abrir no GitHub e baixe qa-success-aN (testes aprovados) ou qa-failures-aN (falhas), onde N é a tentativa. Em Importar ZIP, selecione esse ZIP original, sem descompactar. O arquivo é lido somente neste dispositivo e deve pertencer à execução/tentativa aberta. O trace interno pode ser baixado e aberto com pnpm exec playwright show-trace arquivo.zip. qa-report-aN contém o relatório HTML completo; qa-result-aN contém o resumo, sem as mídias do caso.
+Se o download falhar, tente abrir a aba novamente ou use Abrir no GitHub para acessar os arquivos da execução. Não há importação de arquivos locais. O trace pode ser baixado e aberto com pnpm exec playwright show-trace arquivo.zip. qa-report-aN contém o relatório HTML completo; qa-result-aN contém o resumo, sem as mídias do caso.
 
-A CSP permite https://*.blob.core.windows.net, destino do storage gerenciado pelo Actions, além da API/GitHubusercontent. Nenhum serviço ou conta externa foi criado. Essa família de domínios é documentada pelo GitHub em [comunicação de artifacts](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#communication-requirements-for-github-hosted-runners). Não imprimir URLs assinadas nem reenviar Authorization manualmente ao storage. CORS continua sujeito ao destino/browser; importação local permanece disponível.
+A CSP permite https://*.blob.core.windows.net, destino do storage gerenciado pelo Actions, além da API/GitHubusercontent. Nenhum serviço ou conta externa foi criado. Essa família de domínios é documentada pelo GitHub em [comunicação de artifacts](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#communication-requirements-for-github-hosted-runners). Não imprimir URLs assinadas nem reenviar Authorization manualmente ao storage. CORS continua sujeito ao destino/browser.
 
 | Situação           | Diagnóstico e recuperação segura                                                                                                                               |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,7 +27,7 @@ A CSP permite https://*.blob.core.windows.net, destino do storage gerenciado pel
 | Catálogo stale     | pnpm qa:catalog no commit main efetivo, pnpm data:publish --catalog; atualize o painel. Commit/push antes de publicar catálogo remoto.                         |
 | Pages indisponível | Confira elegibilidade e resposta gh api repos/OWNER/REPO/pages. Use localhost se privado sem plano; shell público separado só com autorização e revisão.       |
 | Artifact expirado  | O resumo continua no history; expired/expires_at vêm da API. Ausência sem artifact não comprova expiração. Reexecute somente se novo resultado for necessário. |
-| CORS               | Abra execução autenticada, baixe ZIP original e importe no painel; não usar proxy externo ou desativar segurança do browser.                                   |
+| CORS               | Tente abrir a aba novamente ou acesse os arquivos por Abrir no GitHub; não usar proxy externo ou desativar segurança do browser.                               |
 | Upload falhou      | gh run view RUN --log-failed; compare tamanho, retenção, permissões e limites. Summary pode existir mesmo com falha de upload.                                 |
 | Publicação falhou  | Artifact result preserva summary. Dispare reconcile-history; não force push em qa-data.                                                                        |
 | Conflito qa-data   | Writers fazem até 5 tentativas com releitura. Após erro, rerun da finalização/reconciliação é idempotente. Não resetar branch.                                 |

@@ -40,7 +40,6 @@ import {
   ShieldCheck,
   Search,
   Download,
-  Upload,
   CheckCircle2,
   AlertCircle,
   Clock3,
@@ -52,7 +51,7 @@ import {
   safeGitHubLink,
   type WorkflowRun,
 } from './lib/github';
-import { importEvidence, type ImportedEvidence } from './lib/evidence';
+import { readEvidenceArchive, type LoadedEvidence } from './lib/evidence';
 import {
   requestSchema,
   type Catalog,
@@ -1238,7 +1237,9 @@ function RunDetailsContent() {
   const [tab, setTab] = useState('Resumo');
   const [action, setAction] = useState('');
   const [error, setError] = useState<unknown>();
-  const [imported, setImported] = useState<ImportedEvidence | null>(null);
+  const [loadedEvidence, setLoadedEvidence] = useState<LoadedEvidence | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
@@ -1275,8 +1276,8 @@ function RunDetailsContent() {
         ? 'Cancelamento confirmado pelo GitHub.'
         : 'Execução finalizada; confira o estado retornado pelo GitHub.'
       : action;
-  function appendEvidence(next: ImportedEvidence) {
-    setImported((current) => {
+  function appendEvidence(next: LoadedEvidence) {
+    setLoadedEvidence((current) => {
       if (!current) return next;
       const files = new Map(
         current.manifest.files.map((file) => [file.id, file]),
@@ -1297,7 +1298,7 @@ function RunDetailsContent() {
   function downloadError(cause: unknown) {
     return cause instanceof GitHubError && cause.status === 0
       ? new Error(
-          'O navegador não conseguiu baixar as evidências. Use “Abrir no GitHub”, baixe o ZIP de evidências e selecione “Importar ZIP” nesta página.',
+          'O navegador não conseguiu baixar as evidências. Tente abrir a aba novamente ou use “Abrir no GitHub” para acessar os arquivos.',
         )
       : cause;
   }
@@ -1326,21 +1327,6 @@ function RunDetailsContent() {
       setBusy(false);
     }
   }
-  async function load(blob: Blob) {
-    setBusy(true);
-    setError(null);
-    abort.current?.abort();
-    abort.current = new AbortController();
-    try {
-      appendEvidence(
-        await importEvidence(blob, id, attempt, abort.current.signal),
-      );
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
   async function download(artifactId: string, report = false) {
     setBusy(true);
     setError(null);
@@ -1360,7 +1346,7 @@ function RunDetailsContent() {
         setTimeout(() => URL.revokeObjectURL(u), 1000);
       } else
         appendEvidence(
-          await importEvidence(blob, id, attempt, abort.current.signal),
+          await readEvidenceArchive(blob, id, attempt, abort.current.signal),
         );
     } catch (e) {
       setError(downloadError(e));
@@ -1402,7 +1388,7 @@ function RunDetailsContent() {
           .map((file) => file.artifactRole),
       );
       const loadedRoles = new Set<string>(
-        imported?.manifest.files.map((file) => file.artifactRole),
+        loadedEvidence?.manifest.files.map((file) => file.artifactRole),
       );
       for (const artifact of available ?? []) {
         const role = artifact.name.match(
@@ -1415,7 +1401,7 @@ function RunDetailsContent() {
           artifact.id,
           controller.signal,
         );
-        const evidence = await importEvidence(
+        const evidence = await readEvidenceArchive(
           blob,
           id,
           attempt,
@@ -1431,7 +1417,7 @@ function RunDetailsContent() {
     }
   }
   const visibleFiles =
-    imported?.manifest.files.filter((file) => file.kind === kind) ?? [];
+    loadedEvidence?.manifest.files.filter((file) => file.kind === kind) ?? [];
   return (
     <>
       <PageTitle
@@ -1620,20 +1606,6 @@ function RunDetailsContent() {
                 : 'Abra Screenshots, Vídeos ou Trace para carregar as evidências.'}
             </p>
           </div>
-          <label className="button upload">
-            <Upload size={16} />
-            Importar ZIP
-            <input
-              type="file"
-              accept=".zip,application/zip"
-              disabled={busy}
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void load(f);
-                e.target.value = '';
-              }}
-            />
-          </label>
         </div>
         <div className="artifact-list">
           {artifacts.data?.length ? (
@@ -1666,7 +1638,7 @@ function RunDetailsContent() {
                     <Download size={15} />
                     {a.name.startsWith('qa-report-')
                       ? 'Baixar relatório'
-                      : 'Carregar ZIP'}
+                      : 'Carregar evidências'}
                   </button>
                 )}
               </div>
@@ -1680,10 +1652,6 @@ function RunDetailsContent() {
           )}
         </div>
         <p className="panel-description muted">
-          “Importar ZIP” abre neste dispositivo um pacote de evidências baixado
-          do GitHub; nenhum arquivo é enviado a um servidor. Use essa opção se o
-          download automático falhar. Escolha qa-success-a{attempt} para testes
-          aprovados ou qa-failures-a{attempt} para falhas. Limite: 64 MiB.
           Relatório HTML: descompacte e abra com{' '}
           <code>pnpm exec playwright show-report pasta</code>.
         </p>
@@ -1692,17 +1660,17 @@ function RunDetailsContent() {
             Processando evidência…
           </p>
         )}
-        {imported && (
+        {loadedEvidence && (
           <p className="panel-description">
-            ZIP validado: execução {imported.manifest.runId}, tentativa{' '}
-            {imported.manifest.runAttempt}.{' '}
-            {imported.manifest.omitted.length > 0
-              ? `${imported.manifest.omitted.length} arquivo(s) omitidos pelo orçamento.`
+            Evidências carregadas: execução {loadedEvidence.manifest.runId},
+            tentativa {loadedEvidence.manifest.runAttempt}.{' '}
+            {loadedEvidence.manifest.omitted.length > 0
+              ? `${loadedEvidence.manifest.omitted.length} arquivo(s) omitidos pelo orçamento.`
               : ''}
           </p>
         )}
         {visibleFiles.map((f) => {
-          const blob = imported?.files.get(f.id);
+          const blob = loadedEvidence?.files.get(f.id);
           return blob ? (
             <BlobPreview
               key={f.id}
@@ -1715,10 +1683,10 @@ function RunDetailsContent() {
         {kind && !busy && !visibleFiles.length && (
           <Empty>
             {error
-              ? 'As evidências ainda não puderam ser carregadas. Confira o aviso acima ou importe o ZIP baixado do GitHub.'
+              ? 'As evidências ainda não puderam ser carregadas. Tente abrir a aba novamente ou acesse os arquivos pelo GitHub.'
               : result?.evidenceMode === 'economic' && kind !== 'log'
                 ? 'Esta execução usou o modo econômico, sem screenshot, vídeo ou trace.'
-                : imported
+                : loadedEvidence
                   ? `Os pacotes carregados não contêm ${tab.toLowerCase()}. Confira as evidências de aprovação e de falha.`
                   : run.data?.status !== 'completed'
                     ? 'Aguardando a execução publicar as evidências.'

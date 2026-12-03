@@ -1,6 +1,6 @@
 # Estado da implementação
 
-Atualizado em 02/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center.
+Atualizado em 03/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center.
 
 ## Escopo atual autorizado
 
@@ -8,6 +8,13 @@ Atualizado em 02/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center
 - O usuário cadastrou QA_DASHBOARD_TOKEN no environment github-pages e autorizou conexão automática com esse PAT no JavaScript público. Permissões informadas: somente este repositório, Contents leitura e Actions escrita. Não há autenticação individual nem promessa de sigilo/detecção evitada.
 - Foram removidos os unitários de todos os pacotes/scripts, E2E do dashboard, fixtures de pipeline, scripts de validação dessas suites e dependências exclusivas. Os únicos testes mantidos são os três casos reais Natura que o dashboard executa sob demanda.
 - CI e deploy deixam de executar testes; mantêm verificações estáticas, build e descoberta de catálogo sem acessar o alvo. A main continua protegida por PR e check verify.
+- Importação manual de ZIP removida por solicitação explícita de 03/12/2026. As abas carregam os artifacts automaticamente; falhas orientam nova tentativa ou acesso aos arquivos no GitHub.
+
+## Remoção da importação manual de ZIP
+
+Removidos botão, input de arquivo, handler, ícone e CSS exclusivos da importação local. Mensagens de erro e documentação operacional atualizadas. O leitor interno dos pacotes foi renomeado para readEvidenceArchive; continua validando manifest, execução/tentativa, caminhos, assinaturas e limites nos artifacts baixados automaticamente. Downloads de trace e relatório preservados. A validação de importação registrada nas seções anteriores descreve o recurso antes de sua remoção.
+
+Validação local de 03/12: pnpm verify aprovado (lint, formato, tipos, build, catálogo com três casos, actionlint e revisão de arquivos versionados). Nenhuma suite interna nem caso Natura executado. A reconciliação foi atualizada para usar o mesmo leitor de artifacts, sem mudar sua lógica.
 
 ## Revisão publicada
 
@@ -65,4 +72,4 @@ As 88 verificações unitárias, 18 E2E e fixtures de pipeline descritas em vali
 
 Painel: https://eduardodallmann.github.io/qa-automation-center/ . Atualizar o secret exige novo deploy; revogar o PAT anterior invalida também as cópias em bundles antigos. O token do CLI nunca é transferido à SPA. GITHUB_TOKEN permanece isolado dos processos Playwright; publicação de resumos usa jobs separados.
 
-Sem infraestrutura externa, alteração de faturamento ou relaxamento da proteção da main. Progresso remoto detalhado continua desativado; progresso nativo de Actions é a fonte operacional. Downloads de artifacts continuam sujeitos a CORS; importação local de ZIP permanece disponível.
+Sem infraestrutura externa, alteração de faturamento ou relaxamento da proteção da main. Progresso remoto detalhado continua desativado; progresso nativo de Actions é a fonte operacional. Downloads de artifacts continuam sujeitos a CORS; se falharem, tente abrir a aba novamente ou acesse a execução no GitHub.
