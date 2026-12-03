@@ -87,3 +87,15 @@ As 88 verificações unitárias, 18 E2E e fixtures de pipeline descritas em vali
 Painel: https://eduardodallmann.github.io/qa-automation-center/ . Atualizar o secret exige novo deploy; revogar o PAT anterior invalida também as cópias em bundles antigos. O token do CLI nunca é transferido à SPA. GITHUB_TOKEN permanece isolado dos processos Playwright; publicação de resumos usa jobs separados.
 
 Sem infraestrutura externa, alteração de faturamento ou relaxamento da proteção da main. Progresso remoto detalhado continua desativado; progresso nativo de Actions é a fonte operacional. Downloads de artifacts continuam sujeitos a CORS; se falharem, tente abrir a aba novamente ou acesse a execução no GitHub.
+
+## Autocadastro EC — PoC (03/12/2026)
+
+Branch `feat/autocadastro-ec`. Projeto `autocadastro`, ambiente `autocadastro-qa`, caso `autocadastro-ec-cadastro-completo` (ver [docs](autocadastro/README.md)).
+
+Validado localmente (Windows, Chromium, Node 24.22.3, pnpm 12.25.1):
+
+- `--evidence complete`: aprovado em 3,4 min, resultado REGISTRO ENVIADO, com trace desligado no Windows.
+- `--evidence economic`: aprovado em 2,7 min, resultado APROVADO.
+- Com trace ligado, `--evidence complete` chegou a APROVADO, mas estourou o limite global de 10 min no encerramento.
+
+Pendente: execução no GitHub Actions (Variable `QA_MOCK_OTP` e origem privada dos templates do documento; sem eles a etapa de upload falha).

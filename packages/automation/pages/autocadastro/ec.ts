@@ -1,0 +1,218 @@
+import { expect } from '@playwright/test';
+import { requiredEnv } from '../../support/autocadastro/env';
+import type { MassaEc } from '../../support/autocadastro/massa/ec';
+import { CadastroBase } from './base';
+import type { Evidencia } from '../../support/autocadastro/evidencia';
+import type { Page } from '@playwright/test';
+
+export class CadastroEc extends CadastroBase {
+  constructor(
+    page: Page,
+    evidence: Evidencia,
+    private readonly massa: MassaEc,
+    private readonly documents: () => { front: string; back: string },
+  ) {
+    super(page, evidence);
+  }
+
+  async open() {
+    const response = await this.page.goto(
+      '/document?company=natura&country=ec',
+      { waitUntil: 'domcontentloaded' },
+    );
+    expect(response?.ok(), 'Cadastro EC deve responder com sucesso').toBe(true);
+    await this.page
+      .waitForLoadState('networkidle', { timeout: 10_000 })
+      .catch(() => {});
+    await expect(this.field('document')).toBeVisible();
+    await this.evidence('cadastro-aberto');
+  }
+
+  /** Na rota /document, vários passos podem compartilhar a URL. */
+  async currentStep() {
+    const route = this.route() || 'document';
+    if (route !== 'document') return route;
+    for (const name of ['document', 'name', 'phone', 'email', 'birthday'])
+      if (await this.field(name).count()) return name;
+    return 'document';
+  }
+
+  readonly steps: Record<string, () => Promise<void>> = {
+    document: async () => {
+      const terms = this.page.getByRole('checkbox').filter({ visible: true });
+      // A hidratação pode limpar o campo depois do preenchimento.
+      await expect(async () => {
+        await this.fill(this.field('document'), this.massa.document);
+        // Remarcar sincroniza o estado se o clique ocorreu antes da hidratação.
+        await terms.uncheck();
+        await terms.check();
+        await expect(this.continueButton()).toBeEnabled({ timeout: 5_000 });
+      }).toPass({ timeout: 60_000 });
+      await this.advance('documento');
+    },
+    'document-upload': () => this.documentUpload(),
+    'identity-validation': async () => {
+      const questions = this.page.getByText(/Mock Equifax Ativo/i);
+      await expect(questions.first()).toBeVisible({ timeout: 60_000 });
+      const total = await questions.count();
+      const answers = this.page.getByRole('radio', {
+        name: /^Resposta Correta$/i,
+      });
+      await expect(answers).toHaveCount(total);
+      for (let i = 0; i < total; i++) await answers.nth(i).check();
+      await this.evidence('identidade-respostas');
+      await this.page
+        .getByRole('button', { name: /Enviar respuestas/i })
+        .click();
+      await expect(
+        this.page.getByRole('heading', { name: /identidad verificada/i }),
+      ).toBeVisible({ timeout: 60_000 });
+      await this.advance('identidade');
+    },
+    name: async () => {
+      await this.fill(this.field('name'), this.massa.name);
+      await this.advance('nome');
+    },
+    phone: async () => {
+      await this.fill(this.field('phone'), this.massa.phone);
+      const button = this.continueButton();
+      await expect(button).toBeEnabled();
+      await this.evidence('telefone-preenchido');
+      await button.click();
+      const left = async () =>
+        !['phone', 'phone-validator', 'phone-edit'].includes(this.route()) &&
+        !(await this.field('phone').count());
+      await this.waitFor(
+        async () => (await this.otpInput().isVisible()) || (await left()),
+        'código de verificação ou próxima etapa',
+      );
+      if (await this.otpInput().isVisible()) {
+        await this.otpInput().fill(requiredEnv('QA_MOCK_OTP'));
+        await this.waitFor(left, 'avanço após o código');
+      }
+    },
+    'phone-validator': async () => {
+      const channel = this.page
+        .getByRole('button', { name: /sms|whatsapp/i })
+        .first();
+      await expect(channel.or(this.otpInput()).first()).toBeVisible();
+      if (!(await this.otpInput().isVisible())) await channel.click();
+      await expect(this.otpInput()).toBeVisible({ timeout: 60_000 });
+      await this.otpInput().fill(requiredEnv('QA_MOCK_OTP'));
+      await this.advance('validacao-telefone', 90_000);
+    },
+    'region-comuna': async () => {
+      await this.chooseFirstOptions(3);
+      await this.advance('localizacao');
+    },
+    email: async () => {
+      await this.fill(this.field('email'), this.massa.email);
+      await this.advance('email');
+    },
+    birthday: async () => {
+      await this.fill(
+        this.page
+          .locator('input[name="birthday"], input[placeholder*="DD" i]')
+          .filter({ visible: true }),
+        this.massa.birthday,
+      );
+      await this.advance('nascimento');
+    },
+    gender: async () => {
+      await this.chooseFirstOptions(1);
+      await this.advance('genero');
+    },
+    'marital-status': async () => {
+      const radio = this.page.getByRole('radio').first();
+      await radio.check();
+      await expect(radio).toBeChecked();
+      await this.advance('estado-civil');
+    },
+    funds: async () => {
+      await this.chooseFirstOptions(1);
+      await this.advance('origem-de-ingressos');
+    },
+    address: async () => {
+      for (const [name, value] of Object.entries(this.massa.address))
+        if (await this.field(name).count())
+          await this.fill(this.field(name), value);
+      await this.advance('endereco');
+    },
+    password: async () => {
+      const fields = this.page
+        .locator('input[type="password"]')
+        .filter({ visible: true });
+      await expect(fields).toHaveCount(2);
+      await fields.nth(0).fill(this.massa.password);
+      await fields.nth(1).fill(this.massa.password);
+      await fields.nth(1).press('Tab');
+      await this.advance('senha', 90_000);
+    },
+  };
+
+  private async documentUpload() {
+    const documents = this.documents();
+    const input = this.page.locator('input[type="file"]');
+    const sendBack = this.page.getByRole('button', {
+      name: /^enviar reverso$/i,
+    });
+    const confirm = this.page.getByRole('button', { name: /^s[ií], enviar/i });
+    const review = async (label: string) => {
+      await expect(confirm).toBeEnabled({ timeout: 60_000 });
+      await this.evidence(`documento-${label}-revisao`);
+      await confirm.click();
+      await expect(confirm).toBeHidden({ timeout: 90_000 });
+    };
+
+    await expect(
+      this.page.getByRole('button', { name: /enviar foto/i }),
+    ).toBeVisible();
+    await this.evidence('documento-frente-instrucao');
+    await input.setInputFiles(documents.front);
+    await review('frente');
+
+    await expect(sendBack).toBeEnabled({ timeout: 90_000 });
+    await this.evidence('documento-frente-enviado');
+    const chooser = this.page
+      .waitForEvent('filechooser', { timeout: 10_000 })
+      .catch(() => null);
+    await sendBack.click();
+    const opened = await chooser;
+    console.log(`Reverso abriu seletor de arquivo: ${Boolean(opened)}`);
+    if (opened) await opened.setFiles(documents.back);
+    else {
+      console.log(await this.page.locator('body').ariaSnapshot());
+      await input.setInputFiles(documents.back);
+    }
+    await review('reverso');
+    await this.waitFor(
+      async () => this.route() !== 'document-upload',
+      'saída do envio do documento',
+      180_000,
+    ).catch(async (error) => {
+      console.log(this.page.url());
+      console.log(await this.page.locator('body').ariaSnapshot());
+      throw error;
+    });
+  }
+
+  async submitted() {
+    if (this.route() !== 'loading') return false;
+    const titles = await this.page
+      .getByRole('heading')
+      .filter({ visible: true })
+      .allInnerTexts();
+    return titles.some((title) =>
+      /(cadastro (foi )?|registro (fue |ha sido )?)enviado/i.test(
+        title.replace(/\s+/g, ' '),
+      ),
+    );
+  }
+
+  async outcome() {
+    if (/registration-rejected/.test(this.route())) return 'REJEITADO';
+    if (/registration-success|onboarding-redirect/.test(this.route()))
+      return 'APROVADO';
+    return (await this.submitted()) ? 'REGISTRO ENVIADO' : undefined;
+  }
+}

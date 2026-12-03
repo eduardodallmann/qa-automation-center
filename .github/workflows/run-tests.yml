@@ -22,7 +22,8 @@ on:
         required: true
         type: choice
         default: natura-public
-        options: [natura-public, lp-cadastro-qa, lp-cadastro-prd]
+        options:
+          [natura-public, lp-cadastro-qa, lp-cadastro-prd, autocadastro-qa]
       browser:
         description: Navegador instalado
         required: true
@@ -57,6 +58,10 @@ jobs:
         with:
           node-version: 24.22.3
           cache: pnpm
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+      - run: pip install pillow==12.1.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - name: Executar seleção validada
@@ -73,6 +78,7 @@ jobs:
           QA_MAX_FILE_MB: ${{ vars.QA_MAX_FILE_MB || '50' }}
           QA_MAX_RUN_MB: ${{ vars.QA_MAX_RUN_MB || '100' }}
           QA_CATALOG_SHA: ${{ inputs.catalog_sha }}
+          QA_MOCK_OTP: ${{ vars.QA_MOCK_OTP }}
       - name: Preservar diagnóstico de setup
         if: always()
         run: pnpm exec tsx scripts/finalize.ts
