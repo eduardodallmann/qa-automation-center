@@ -5,6 +5,7 @@ Central de QA em português: catálogo Playwright automático, execução por te
 - [Repositório](https://github.com/eduardodallmann/qa-automation-center)
 - [Dashboard no Pages](https://eduardodallmann.github.io/qa-automation-center/) — publicado e verificado em Chromium.
 - [Estado da implementação](docs/implementation-status.md) · [Validação](docs/validation-report.md) · [Operação](docs/operations.md) · [Segurança](docs/security.md)
+- [Permissões do GitHub para uso corporativo](docs/github-permissions.md)
 
 ## Instalação local
 

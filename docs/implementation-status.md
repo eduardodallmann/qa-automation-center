@@ -10,6 +10,12 @@ Atualizado em 03/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center
 - CI e deploy deixam de executar testes; mantêm verificações estáticas, build e descoberta de catálogo sem acessar o alvo. A main continua protegida por PR e check verify.
 - Importação manual de ZIP removida por solicitação explícita de 03/12/2026. As abas carregam os artifacts automaticamente; falhas orientam nova tentativa ou acesso aos arquivos no GitHub.
 
+## Guia de permissões para migração corporativa
+
+Documentado em [github-permissions.md](github-permissions.md), com link no README: recursos e papéis, PAT do painel versus GITHUB_TOKEN dos jobs, escrita automática na qa-data, Pages privado, allowlist de actions, runners/rede, retenção, revisão da credencial compartilhada e diferenças de Enterprise Server. O guia não altera configurações ou permissões da instalação atual nem da companhia. O tipo do GitHub corporativo ainda não foi informado.
+
+Validação local: pnpm verify aprovado e 13 links relativos dos documentos alterados conferidos, sem destinos ausentes. Alteração somente documental, sem execução de casos Natura ou suites internas.
+
 ## Remoção da importação manual de ZIP
 
 Removidos botão, input de arquivo, handler, ícone e CSS exclusivos da importação local. Mensagens de erro e documentação operacional atualizadas. O leitor interno dos pacotes foi renomeado para readEvidenceArchive; continua validando manifest, execução/tentativa, caminhos, assinaturas e limites nos artifacts baixados automaticamente. Downloads de trace e relatório preservados. A validação de importação registrada nas seções anteriores descreve o recurso antes de sua remoção.
