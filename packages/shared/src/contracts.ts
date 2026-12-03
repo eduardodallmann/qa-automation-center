@@ -165,6 +165,8 @@ export const evidenceFileSchema = z
     retry: z.number().int().nonnegative().optional(),
     kind: z.enum(['video', 'screenshot', 'trace', 'log', 'report', 'json']),
     relativePath,
+    /** Nome dado pelo teste à evidência (o passo que ela registra). */
+    label: z.string().max(300).optional(),
     mimeType: z.string().max(100),
     sizeBytes: z
       .number()

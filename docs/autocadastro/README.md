@@ -45,7 +45,7 @@ Países com biometria aparecem como `BLOQUEADO`: o cadastro não é concluído. 
 
 BR, AR, CO e CL exigem biometria. O caso percorre o cadastro até a rota `document-upload`, registra a captura e termina como ignorado ("BLOQUEADO"): não conta como sucesso. No navegador automatizado a tela ficou em branco (só o cabeçalho), então o bloqueio é reconhecido pela rota; a causa não foi confirmada.
 
-Planejado, **ainda não implementado**: o desenvolvimento está preparando um bypass por header (nome previsto: algo como `x-automation-x`), com o token guardado em secret. Quando o nome e o comportamento forem definidos, o header entra só para os países com `biometria` e o desvio de bloqueio sai de `caso.ts`.
+Bypass (JAEI-6367): com `QA_TEST_AUTOMATION_KEY` definida, o teste envia `X-Test-Automation-Key` e `X-Test-Automation-Bypass: biometrics` (ou `biometrics=reproved`, conforme `QA_BIOMETRIA_RESULTADO`) só às rotas `/api/{personId}/get-ocr-url` e `/api/check-caf-execution` da origem do cadastro, por `page.route`. O trace fica desligado nesses testes e a execução precisa de janela (Akamai bloqueia headless). Até 03/12/2026 o servidor só implementa o bypass para o **BR**; em AR, CO e CL o teste detecta que o bypass não foi aceito e termina como ignorado. Sem a chave, o comportamento antigo (ignorado na biometria) continua.
 
 ## Configuração
 

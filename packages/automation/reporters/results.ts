@@ -269,6 +269,7 @@ export default class ResultsReporter implements Reporter {
             retry: attempt.retry,
             kind,
             relativePath: name,
+            label: sanitize(attachment.name, 120),
             mimeType:
               kind === 'video'
                 ? 'video/webm'

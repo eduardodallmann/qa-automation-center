@@ -5,9 +5,9 @@ import {
 } from '../../../support/autocadastro/caso';
 import { brasil } from '../../../support/autocadastro/paises';
 
-// No Windows, gravar o trace deste fluxo longo estoura o limite global de 10 min.
-// Vídeo, capturas e relatório continuam conforme o modo de evidência.
-if (process.platform === 'win32') test.use({ trace: 'off' });
+// Trace sempre desligado: ele gravaria os headers do bypass de biometria
+// (JAEI-6367), que carregam o segredo. Vídeo e capturas seguem o modo de evidência.
+test.use({ trace: 'off' });
 
 test(
   'Autocadastro | BR | Cadastro completo com biometria - envia o registro',

@@ -114,3 +114,23 @@ Branch `feat/autocadastro-br-ar-co-cl-mx`. Validado localmente (Windows, Chromiu
 - BR, AR, CO e CL: bloqueados na biometria (ignorados), com as etapas anteriores concluídas.
 
 Pendente: bypass de biometria por header com token em secret (não implementado) e execução no GitHub Actions (bloqueio Akamai).
+
+## Autocadastro — execução local sem chave de bypass (03/12/2026)
+
+Windows, Chromium, `standard`, branch `local/dev` com o código do bypass JAEI-6367 ainda não commitado e sem `QA_TEST_AUTOMATION_KEY`:
+
+- BR, AR, CO e CL: ignorados na biometria; etapas até `address` concluídas.
+- Não houve 403 nem "Access Denied" na saída do teste; o status HTTP das requisições não foi capturado.
+- Bypass de biometria: ainda não testado.
+
+Não será adicionada flag ou userAgent para ocultar a automação da Akamai. O 403 registrado no GitHub Actions depende de liberação pelo time responsável.
+
+## Bypass de biometria do BR com a chave de QA (JAEI-6367, 03/12/2026)
+
+Windows, Chromium com janela (Playwright CLI com `--headed`), ambiente `autocadastro-qa`, `standard`, trace desligado, Node 24.12.0 (o projeto pede 24.22.3):
+
+- BR aprovado: passou (2,7 min), resultado APROVADO.
+- BR com `QA_BIOMETRIA_RESULTADO=reproved`: passou (1,6 min), resultado BIOMETRIA REPROVADA.
+- Chave não encontrada nos artifacts das duas execuções nem no diff.
+- Na execução aprovada o reporter da central falhou no encerramento (ENOENT em `result/request.json`), porque a chamada direta não criou o arquivo; na reprovada ele foi criado antes e não houve erro.
+- AR, CO e CL não foram executados com a chave. `pnpm verify` completo não foi executado (`pnpm` fora do PATH).

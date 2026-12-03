@@ -2,6 +2,11 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { Cadastro } from '../../pages/autocadastro/cadastro';
 import { gerarDocumento } from './documento/gerar';
+import {
+  ativarBypassBiometria,
+  bypassBiometriaConfigurado,
+  resultadoBiometria,
+} from './bypass';
 import { criarEvidencia } from './evidencia';
 import type { Pais } from './pais';
 
@@ -9,7 +14,7 @@ const finalRoute = /registration-(success|rejected)|onboarding-redirect/;
 
 export function anotacoes(pais: Pais) {
   const alcance = pais.biometria
-    ? 'até a biometria, onde fica bloqueado (marcado como ignorado); com o bypass, deve enviar o registro'
+    ? 'passando pela biometria com o bypass de automação (QA_TEST_AUTOMATION_KEY); sem a chave, para na biometria e fica ignorado'
     : 'até o resultado: aprovado, rejeitado ou registro enviado';
   return [
     {
@@ -48,6 +53,17 @@ export async function cadastroCompleto(
     () => gerarDocumento(pais, massa, testInfo.outputPath('documento')),
   );
 
+  // Bypass de biometria (JAEI-6367): só com a chave de QA configurada.
+  const usarBypass = Boolean(pais.biometria) && bypassBiometriaConfigurado();
+  const resultadoPedido = resultadoBiometria();
+  const bypass = usarBypass
+    ? await ativarBypassBiometria(
+        page,
+        String(testInfo.project.use.baseURL ?? ''),
+        resultadoPedido,
+      )
+    : undefined;
+
   await test.step(`Abrir o cadastro (${pais.nome})`, () => cadastro.open());
 
   let result: string | undefined;
@@ -73,16 +89,54 @@ export async function cadastroCompleto(
     const run = cadastro.steps[step];
     if (!run) throw new Error(`Etapa não mapeada: ${step}`);
     if (step === 'document-upload' && pais.biometria) {
-      // A tela da biometria fica em branco no navegador automatizado, então não
-      // há elemento dela para validar: o bloqueio é reconhecido pela rota.
       await page
         .waitForLoadState('networkidle', { timeout: 10_000 })
         .catch(() => {});
-      await cadastro.evidence('bloqueio-biometria');
-      test.skip(
-        true,
-        `BLOQUEADO: ${pais.nome} exige biometria; aguardando o bypass de automação. Etapas anteriores concluídas.`,
-      );
+      if (!bypass) {
+        // A tela da biometria fica em branco no navegador automatizado, então
+        // não há elemento dela para validar: o bloqueio é pela rota.
+        await cadastro.evidence('bloqueio-biometria');
+        test.skip(
+          true,
+          `BLOQUEADO: ${pais.nome} exige biometria; defina QA_TEST_AUTOMATION_KEY para usar o bypass. Etapas anteriores concluídas.`,
+        );
+      } else {
+        const aceito = await expect
+          .poll(() => bypass.aceito, { timeout: 30_000 })
+          .toBe(true)
+          .then(() => true)
+          .catch(() => false);
+        if (!aceito) {
+          await cadastro.evidence('bypass-nao-aceito');
+          test.skip(
+            true,
+            `BLOQUEADO: o servidor não aceitou o bypass de biometria para ${pais.nome} (a JAEI-6367 cobre só o BR no servidor). Etapas anteriores concluídas.`,
+          );
+        }
+        const esperado =
+          resultadoPedido === 'reproved' ? 'REPROVED' : 'APPROVED';
+        await test.step(`Biometria pelo bypass (${esperado})`, async () => {
+          await expect
+            .poll(() => bypass.resposta, {
+              message: 'resposta de check-caf-execution',
+              timeout: 60_000,
+            })
+            .toBe(esperado);
+          if (resultadoPedido === 'reproved') {
+            await cadastro.evidence('biometria-reprovada');
+            result = 'BIOMETRIA REPROVADA';
+          } else {
+            await cadastro.waitFor(
+              async () => cadastro.route() !== 'document-upload',
+              'saída da biometria',
+              90_000,
+            );
+          }
+        });
+        if (result) break;
+        previous = step;
+        continue;
+      }
     }
     console.log(`${new Date().toISOString()} etapa ${step}`);
     await test.step(`Etapa ${step}`, run);
