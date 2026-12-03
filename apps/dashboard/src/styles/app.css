@@ -515,6 +515,64 @@ tbody tr:last-child td {
   padding-left: 2.4rem;
   font-weight: 400;
 }
+.catalog-projects {
+  display: grid;
+  gap: 1.25rem;
+}
+.catalog-filters {
+  flex-wrap: wrap;
+}
+.project-environments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 1.4rem;
+  border-bottom: 1px solid #edf0f3;
+}
+.project-environment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.project-environment button {
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+}
+.project-environment button[aria-pressed='true'] {
+  background: #eaf2fa;
+  border-color: #6e9cc2;
+  color: #214f76;
+}
+.project-environment a {
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+.project-environment a svg {
+  margin-left: 0.25rem;
+  vertical-align: middle;
+}
+.catalog-suite-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1.4rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #edf0f3;
+  font-size: 0.8rem;
+}
+.catalog-suite-heading button {
+  font-size: 0.75rem;
+  padding: 0.4rem 0.7rem;
+}
+.execution-target a {
+  display: block;
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}
 .test-list {
   padding: 0 1.4rem;
 }

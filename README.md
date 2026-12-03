@@ -84,6 +84,25 @@ Os resumos completos em `qa-data` sobrevivem à expiração de artifacts. Os ín
 
 ## Adicionar um teste
 
+O catálogo é separado por projeto de negócio e ambiente:
+
+| Projeto               | Ambiente | ID do ambiente    | URL                                                                         |
+| --------------------- | -------- | ----------------- | --------------------------------------------------------------------------- |
+| Natura site principal | Produção | `natura-public`   | https://www.natura.com.br/                                                  |
+| LP cadastro           | QA       | `lp-cadastro-qa`  | https://cadastro-experiencia-aibv-lp.qa.naturacloud.com/queroserconsultora  |
+| LP cadastro           | Produção | `lp-cadastro-prd` | https://cadastro-experiencia-aibv-lp.prd.naturacloud.com/queroserconsultora |
+
+Use o filtro Projeto ou os botões de ambiente em cada grupo. Executar projeto, suite, tag ou caso sempre abre uma confirmação restrita ao projeto, com ambiente e URL de destino. LP cadastro começa em QA por padrão; produção é escolhida explicitamente. A mesma automação da LP pode ser executada nos dois ambientes, sem duplicar seu ID. A verificação inicial da LP valida apenas abertura, proposta e botão de cadastro; não preenche nem envia dados.
+
+O cadastro dos projetos e URLs está em `packages/shared/src/projects.ts`, compartilhado entre dashboard, descoberta e executor. A annotation `system` identifica o projeto (`natura` ou `lp-cadastro`); `environments` lista os ambientes desse projeto. O campo técnico `projects` do catálogo continua representando os projetos de navegador do Playwright, como `chromium`. A descoberta rejeita ambientes associados ao projeto errado, e o executor limita a seleção ao projeto dono do ambiente.
+
+Exemplos locais da LP:
+
+```bash
+pnpm qa:run -- --suite smoke --environment lp-cadastro-qa --browser chromium --evidence standard
+pnpm qa:run -- --test lp-cadastro-home --environment lp-cadastro-prd --browser chromium --evidence standard
+```
+
 Crie `packages/automation/tests/<sistema>/<nome>.spec.ts` com exatamente uma tag `@id-slug-unico`, independente do título/arquivo. Tags e annotations description entram automaticamente no catálogo. Não repita IDs em parametrizações; aparições do mesmo caso entre projetos são agrupadas. Ambientes e projects são allowlists em código. Use annotations `system`, `suite` e `environments` (slugs separados por vírgula), além de `description`; o reporter lê os valores reais. Para outro alvo, acrescente ambiente allowlisted no contrato/config e atualize os choices do workflow em commit revisado. Não edite o frontend para cadastrar casos.
 
 Use locators acessíveis ou data-testid observados, `test.step` e asserts reais; não altere a resposta do alvo para fabricar sucesso. Execute `pnpm qa:catalog`, `pnpm verify` e publique o catálogo após commit/push. Veja [locators Natura](docs/natura-smoke-tests.md).

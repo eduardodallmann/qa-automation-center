@@ -10,6 +10,14 @@ Atualizado em 03/12/2026. Projeto: /home/dallmann/Estudando/qa-automation-center
 - CI e deploy deixam de executar testes; mantêm verificações estáticas, build e descoberta de catálogo sem acessar o alvo. A main continua protegida por PR e check verify.
 - Importação manual de ZIP removida por solicitação explícita de 03/12/2026. As abas carregam os artifacts automaticamente; falhas orientam nova tentativa ou acesso aos arquivos no GitHub.
 
+## Catálogo por projeto e ambiente
+
+Implementado agrupamento por Natura site principal e LP cadastro, com filtros de projeto/ambiente e execução de projeto, suite, tag ou caso. Configuração compartilhada em packages/shared/src/projects.ts: natura-public para o site principal, lp-cadastro-qa e lp-cadastro-prd para as duas URLs fornecidas pelo usuário. QA é o padrão do novo projeto; confirmação mostra o projeto, ambiente e URL. A descoberta rejeita ambientes de outro projeto e o runner restringe a seleção ao projeto dono do ambiente. Schema de catálogo/histórico preservado.
+
+As duas URLs da LP responderam HTTP 200 em inspeção Chromium. Foi adicionado um caso de negócio de leitura, lp-cadastro-home, para validar proposta e CTA de cadastro, sem formulário ou envio de dados. Catálogo com quatro IDs: os três Natura existentes e um caso LP disponível em QA/produção. A main remota exige PR com administradores incluídos; a autorização do usuário para push direto não levou a alteração das regras.
+
+Validação local: pnpm verify aprovado. Execução de suite smoke em lp-cadastro-qa selecionou somente lp-cadastro-home e passou (1 caso); execução de todos os casos em lp-cadastro-prd também selecionou somente esse caso e passou (1 caso). Tentar natura-home no ambiente lp-cadastro-qa foi recusado antes de iniciar o browser, com exit 1 esperado. Nenhuma suite interna foi adicionada; não houve envio de cadastro ou dados. As conferências de publicação e operação ficam registradas no PR da alteração.
+
 ## Guia de permissões para migração corporativa
 
 Documentado em [github-permissions.md](github-permissions.md), com link no README: recursos e papéis, PAT do painel versus GITHUB_TOKEN dos jobs, escrita automática na qa-data, Pages privado, allowlist de actions, runners/rede, retenção, revisão da credencial compartilhada e diferenças de Enterprise Server. O guia não altera configurações ou permissões da instalação atual nem da companhia. O tipo do GitHub corporativo ainda não foi informado.

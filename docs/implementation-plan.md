@@ -25,3 +25,11 @@ Não adicionar serviços externos nem tentar evitar detecção/revogação de cr
 ## Revisão de 03/12/2026 — remover importação manual
 
 A pedido do usuário, remover botão/input de arquivo, handler, ícone, estilos e instruções de importação de ZIP. Manter o parser dos artifacts automáticos e downloads de trace/relatório. Erros orientam nova tentativa ou Abrir no GitHub. Atualizar os documentos operacionais, rodar pnpm verify e publicar por PR, sem suites internas ou nova execução Natura. As referências à importação na validação anterior são históricas.
+
+## Catálogo por projeto e ambiente — 03/12/2026
+
+1. Registrar Natura site principal e LP cadastro em configuração compartilhada; manter IDs existentes e acrescentar ambientes lp-cadastro-qa/prd com as URLs fornecidas.
+2. Validar associação projeto/ambiente na descoberta e no executor, sem alterar o schema do catálogo ou os contratos de histórico.
+3. Agrupar o catálogo por projeto e suite, com filtros e confirmações de execução restritas ao projeto, URL visível e QA padrão na LP.
+4. Adicionar apenas um caso de negócio inicial da LP: abertura e CTA visível/habilitado, sem preencher ou enviar dados. Conferir em QA e produção, sem criar suites internas.
+5. Rodar pnpm verify, publicar, atualizar o catálogo e conferir interface e execução QA no Actions. A autorização do usuário para commit direto não remove a proteção remota existente; usar PR se exigido pelo GitHub, sem alterar regras.
