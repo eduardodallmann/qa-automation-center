@@ -1,87 +1,28 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
-  abrirLp,
   coletarConteudo,
   imagensDaPagina,
   imagensQuebradas,
   percorrer,
 } from '../../../pages/lp/landing';
 import { criarEvidencia } from '../../../support/autocadastro/evidencia';
-import { paisesLp, type PaisLp } from '../../../support/lp/paises';
+import { paisesLp } from '../../../support/lp/paises';
 import {
   atualizarReferencia,
   gravarReferencia,
   lerReferencia,
 } from '../../../support/lp/referencia';
+import {
+  abrirFormulario,
+  botaoAvancar,
+  cadastro,
+  caso,
+  preencherPrimeiraEtapa,
+} from './comum';
 
 // Sem janela, a LP de QA não carrega o formulário (erro de CORS no hero-form)
 // e o accounts-qa responde 403. Por isso, fora do CI o Chromium abre visível.
 test.use({ headless: Boolean(process.env.CI) });
-
-const cadastro = 'accounts-qa.natura-avon.com/document';
-
-/** O que esta visita deve mostrar e qual referência vale para ela. */
-interface Visita {
-  parametroCadastro?: string;
-  referencia: string;
-}
-
-async function identificarVisita(
-  page: Page,
-  pais: PaisLp,
-  testInfo: TestInfo,
-): Promise<Visita> {
-  if (!pais.canary)
-    return {
-      parametroCadastro: pais.parametroCadastro,
-      referencia: pais.codigo,
-    };
-  const variante = () =>
-    new URL(page.url()).searchParams.get('heroFormVariant');
-  await expect.poll(variante, { timeout: 30_000 }).not.toBeNull();
-  testInfo.annotations.push({ type: 'variante', description: variante()! });
-  return {
-    // Na variante "control" não há formulário: os botões abrem o cadastro.
-    parametroCadastro: variante() === 'control' ? 'mexico' : undefined,
-    referencia: `${pais.codigo}-${variante()}`,
-  };
-}
-
-function caso(
-  pais: PaisLp,
-  cenario: string,
-  titulo: string,
-  descricao: string,
-  corpo: (page: Page, testInfo: TestInfo, visita: Visita) => Promise<void>,
-) {
-  const sigla = pais.codigo.toUpperCase();
-  test(
-    `LP | ${sigla} | ${titulo}`,
-    {
-      tag: [
-        `@id-lp-${pais.codigo}-${cenario}`,
-        '@lp-regressivo',
-        `@${pais.codigo}`,
-        `@lp-${cenario}`,
-      ],
-      annotation: [
-        { type: 'description', description: `${descricao} (${pais.nome}, QA)` },
-        { type: 'system', description: 'lp-cadastro' },
-        { type: 'suite', description: 'regressao' },
-        { type: 'environments', description: 'lp-cadastro-qa' },
-      ],
-    },
-    async ({ page }, testInfo) => {
-      test.setTimeout(120_000);
-      await test.step('Abrir a LP', () => abrirLp(page, pais.caminho));
-      await corpo(
-        page,
-        testInfo,
-        await identificarVisita(page, pais, testInfo),
-      );
-    },
-  );
-}
 
 /** Botões da página que levam ao cadastro (fora do formulário, vídeos e FAQ). */
 const botoesDeCadastro = (page: Page) =>
@@ -89,25 +30,6 @@ const botoesDeCadastro = (page: Page) =>
     .locator('button:visible:not(form button)')
     .filter({ hasText: /\S/ })
     .filter({ hasNotText: /assistir|ver video|calcular|spotify|youtube|\?/i });
-
-async function preencherPrimeiraEtapa(page: Page, pais: PaisLp) {
-  const massa = pais.massa();
-  const campo = (nome: string) => page.locator(`input[name="${nome}"]`);
-  if (pais.codigo === 'pe')
-    await page.locator('select[name="documentType"]').selectOption('19');
-  const valores = pais.parametroCadastro
-    ? { document: massa.document }
-    : { document: massa.document, name: massa.name, phone: massa.phone };
-  for (const [nome, valor] of Object.entries(valores)) {
-    if (!(await campo(nome).count())) continue;
-    await campo(nome).click();
-    await campo(nome).pressSequentially(valor.replace(/-/g, ''), { delay: 30 });
-    await campo(nome).press('Tab');
-  }
-  if (pais.codigo === 'co')
-    await page.getByRole('radio', { name: 'No' }).check();
-  await page.getByRole('checkbox').first().check();
-}
 
 for (const pais of paisesLp) {
   caso(
@@ -248,22 +170,9 @@ for (const pais of paisesLp) {
     'Formulário inicial - habilita o avanço sem enviar',
     'O avanço começa desabilitado e habilita com dados sintéticos e aceite; nada é enviado',
     async (page, testInfo, visita) => {
-      let alvo = page;
-      if (visita.parametroCadastro) {
-        const popup = page.waitForEvent('popup');
-        await page
-          .locator(`a[href*="${cadastro}"]`)
-          .filter({ visible: true })
-          .first()
-          .click();
-        alvo = await popup;
-      }
+      const alvo = await abrirFormulario(page, visita);
       const evidencia = criarEvidencia(alvo, testInfo);
-      const avancar = alvo.getByRole('button', {
-        name: visita.parametroCadastro
-          ? /^continuar$/i
-          : /^continuar (aqui|tu registro)$/i,
-      });
+      const avancar = botaoAvancar(alvo, visita);
       await expect(alvo.getByRole('checkbox').first()).toBeVisible({
         timeout: 40_000,
       });
