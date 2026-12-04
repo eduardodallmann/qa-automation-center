@@ -41,7 +41,7 @@ As imagens ficam em `.local-artifacts/lp-visual/`, fora do Git (o repositório �
 
 Os valores e mensagens esperados ficam em `support/lp/invalidos.ts`. Validado em QA em 04/12/2026 (documento nos 7 países; nome e celular em BR, PE e MX). A LP do Peru mostra texto em português na mensagem do documento e "obligatório" com acento; os casos conferem o que está em QA.
 
-Fora dos casos, ainda sem confirmação: antes do envio, o BR habilita o avanço com CPF de dígito verificador errado ou repetido, e o CL com RUT de dígito errado. Não foi testado se o envio rejeita. AR e PE (DNI) validam só o formato.
+Fora dos casos: CPF (BR) e RUT (CL) com dígito verificador errado deixam o botão habilitado e são rejeitados no envio ("CPF incorreto. Confira os números." e "RUT incorrecto. Revisa los números y el dígito final."), conferido em QA em 04/12/2026. AR e PE (DNI) validam só o formato.
 
 ## Particularidades observadas
 
