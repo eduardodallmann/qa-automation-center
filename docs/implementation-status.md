@@ -142,6 +142,7 @@ Windows, Chromium sem janela, `standard`, Node 24.12.0, com `QA_TEST_AUTOMATION_
 - BR: APROVADO no `pnpm qa:run` e em lote com 2.
 - AR, CL e CO: bypass não aceito pelo servidor; ignorados após `address`.
 - CO falhou antes disso em 2 execuções na geração do código (telefone vazio após a nova tentativa); o teste passou a preencher de novo.
+
 ## Modo local do painel (03/12/2026)
 
 Branch `local/dev` (não mergeada). `pnpm dev:local` sobe `scripts/local-runner.ts` e o Vite com `VITE_QA_MODE=local`; ver README. O comportamento padrão do painel e da CLI não muda.
