@@ -71,7 +71,10 @@ function main() {
   resolveEnvironment(request.environment, request.browser);
   const catalog = discover();
   const selected = selectTests(catalog, request);
-  const output = '.local-artifacts/current';
+  // O executor local isola cada execução; o padrão continua sendo "current".
+  const output = process.env.QA_RUN_OUTPUT ?? '.local-artifacts/current';
+  if (!/^\.local-artifacts\/(current|runs\/[0-9a-f-]{36})$/.test(output))
+    throw new Error('Pasta de saída não permitida');
   rmSync(output, { recursive: true, force: true });
   mkdirSync(`${output}/result`, { recursive: true });
   writeFileSync(

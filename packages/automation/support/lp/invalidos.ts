@@ -55,15 +55,15 @@ export const invalidos: Record<string, Casos> = {
     ),
   },
   pe: {
-    // A LP do Peru mostra texto em português: a mensagem do documento e a
-    // grafia "obligatório" (em espanhol, "obligatorio").
+    // Texto esperado em espanhol (confirmado como defeito em 04/12/2026): em QA
+    // os casos do Peru reprovam enquanto a LP mostrar texto em português.
     document: documento(
-      'campo obligatório',
-      'Documento inválido para o tipo selecionado',
+      'campo obligatorio',
+      'Documento inválido para el tipo seleccionado',
     ),
-    name: nome('campo obligatório', mx.nome),
+    name: nome('campo obligatorio', mx.nome),
     phone: documento(
-      'campo obligatório',
+      'campo obligatorio',
       'teléfono celular inválido. Ingresá un número válido',
     ),
   },

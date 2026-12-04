@@ -31,6 +31,14 @@ pnpm qa:run -- --tag search --environment natura-public --browser chromium --evi
 
 `verify` executa lint, formato, TypeScript, build, descoberta do catálogo, actionlint e revisão de arquivos versionados. Não executa testes nem visita a Natura. Por solicitação do usuário, o projeto não mantém testes unitários, E2E do dashboard ou fixtures de pipeline. Os únicos testes são os casos de negócio executados sob demanda pelo painel/CLI. Saídas locais ficam em `.local-artifacts/current/`; copie-as antes da próxima execução se quiser preservar. Relatório HTML é gerado apenas em complete/debug; abra com `pnpm qa:report` (ou `pnpm exec playwright show-report .local-artifacts/current/report`).
 
+## Modo local (sem GitHub)
+
+```bash
+pnpm dev:local
+```
+
+Sobe o executor local (`127.0.0.1:5174`) e o painel em http://127.0.0.1:5173 (use esse endereço, não `localhost`), sem token nem login. O catálogo vem do checkout atual e as execuções rodam nesta máquina, uma por vez, em `.local-artifacts/runs/<requestId>/`; nada é publicado no GitHub. O modo só existe no servidor de desenvolvimento com `VITE_QA_MODE=local` (definido pelo `dev:local`); o build publicado não muda. O executor só aceita a origem do painel local. No modo local, o diálogo de execução não oferece a produção da LP (`lp-cadastro-prd`). Variáveis dos testes continuam vindo de `.env.local` na raiz.
+
 ## Conectar no painel
 
 O Pages conecta automaticamente usando `QA_DASHBOARD_TOKEN`, cadastrado em **Settings → Environments → github-pages → Environment secrets**. Permissões do fine-grained PAT: somente este repositório, Metadata leitura (implícita), Contents leitura e Actions leitura/escrita. A identidade exibida e as ações no GitHub são as do dono desse PAT, compartilhadas entre visitantes; não há autenticação individual de operadores.

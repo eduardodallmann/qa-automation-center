@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite --config apps/dashboard/vite.config.ts",
+    "dev:local": "tsx scripts/dev-local.ts",
     "build": "vite build --config apps/dashboard/vite.config.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
