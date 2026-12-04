@@ -24,12 +24,12 @@ pnpm dev
 pnpm verify
 pnpm build
 pnpm qa:catalog
-pnpm qa:run -- --test natura-home --environment natura-public --browser chromium --evidence standard
-pnpm qa:run -- --suite smoke --environment natura-public --browser chromium --evidence standard
-pnpm qa:run -- --tag search --environment natura-public --browser chromium --evidence economic
+pnpm qa:run -- --test lp-br-formulario --environment lp-cadastro-qa --browser chromium --evidence standard
+pnpm qa:run -- --suite regressao --environment lp-cadastro-qa --browser chromium --evidence standard
+pnpm qa:run -- --tag br --environment lp-cadastro-qa --browser chromium --evidence economic
 ```
 
-`verify` executa lint, formato, TypeScript, build, descoberta do catálogo, actionlint e revisão de arquivos versionados. Não executa testes nem visita a Natura. Por solicitação do usuário, o projeto não mantém testes unitários, E2E do dashboard ou fixtures de pipeline. Os únicos testes são os casos de negócio executados sob demanda pelo painel/CLI. Saídas locais ficam em `.local-artifacts/current/`; copie-as antes da próxima execução se quiser preservar. Relatório HTML é gerado apenas em complete/debug; abra com `pnpm qa:report` (ou `pnpm exec playwright show-report .local-artifacts/current/report`).
+`verify` executa lint, formato, TypeScript, build, descoberta do catálogo, actionlint e revisão de arquivos versionados. Não executa testes nem visita os sites testados. Por solicitação do usuário, o projeto não mantém testes unitários, E2E do dashboard ou fixtures de pipeline. Os únicos testes são os casos de negócio executados sob demanda pelo painel/CLI. Saídas locais ficam em `.local-artifacts/current/`; copie-as antes da próxima execução se quiser preservar. Relatório HTML é gerado apenas em complete/debug; abra com `pnpm qa:report` (ou `pnpm exec playwright show-report .local-artifacts/current/report`).
 
 ## Modo local (sem GitHub)
 
@@ -67,7 +67,7 @@ gh workflow run generate-catalog.yml --ref main
 Para disparar manualmente, gere um UUID novo (`node -e "console.log(crypto.randomUUID())"`), consulte o catálogo real e passe seu SHA. Exemplo com placeholders explícitos:
 
 ```bash
-gh workflow run run-tests.yml --ref main -f request_id=UUID_NOVO -f selection_type=test -f selection_value=natura-home -f environment=natura-public -f browser=chromium -f evidence_mode=standard -f catalog_sha=SHA_DO_CATALOGO
+gh workflow run run-tests.yml --ref main -f request_id=UUID_NOVO -f selection_type=test -f selection_value=lp-br-formulario -f environment=lp-cadastro-qa -f browser=chromium -f evidence_mode=standard -f catalog_sha=SHA_DO_CATALOGO
 gh run list --workflow run-tests.yml --json databaseId,displayTitle,status,conclusion,url
 gh run view RUN_ID --log-failed
 gh run download RUN_ID --dir .local-artifacts/RUN_ID
@@ -94,26 +94,18 @@ Os resumos completos em `qa-data` sobrevivem à expiração de artifacts. Os ín
 
 O catálogo é separado por projeto de negócio e ambiente:
 
-| Projeto               | Ambiente | ID do ambiente    | URL                                                                         |
-| --------------------- | -------- | ----------------- | --------------------------------------------------------------------------- |
-| Natura site principal | Produção | `natura-public`   | https://www.natura.com.br/                                                  |
-| LP cadastro           | QA       | `lp-cadastro-qa`  | https://cadastro-experiencia-aibv-lp.qa.naturacloud.com/queroserconsultora  |
-| LP cadastro           | Produção | `lp-cadastro-prd` | https://cadastro-experiencia-aibv-lp.prd.naturacloud.com/queroserconsultora |
+| Projeto     | Ambiente | ID do ambiente    | URL                                                                         |
+| ----------- | -------- | ----------------- | --------------------------------------------------------------------------- |
+| LP cadastro | QA       | `lp-cadastro-qa`  | https://cadastro-experiencia-aibv-lp.qa.naturacloud.com/queroserconsultora  |
+| LP cadastro | Produção | `lp-cadastro-prd` | https://cadastro-experiencia-aibv-lp.prd.naturacloud.com/queroserconsultora |
 
-Use o filtro Projeto ou os botões de ambiente em cada grupo. Executar projeto, suite, tag ou caso sempre abre uma confirmação restrita ao projeto, com ambiente e URL de destino. LP cadastro começa em QA por padrão; produção é escolhida explicitamente. A mesma automação da LP pode ser executada nos dois ambientes, sem duplicar seu ID. A verificação inicial da LP valida apenas abertura, proposta e botão de cadastro; não preenche nem envia dados.
+Use o filtro Projeto ou os botões de ambiente em cada grupo. Executar projeto, suite, tag ou caso sempre abre uma confirmação restrita ao projeto, com ambiente e URL de destino. LP cadastro começa em QA por padrão; produção é escolhida explicitamente. Hoje nenhum caso está habilitado para a produção.
 
-O cadastro dos projetos e URLs está em `packages/shared/src/projects.ts`, compartilhado entre dashboard, descoberta e executor. A annotation `system` identifica o projeto (`natura` ou `lp-cadastro`); `environments` lista os ambientes desse projeto. O campo técnico `projects` do catálogo continua representando os projetos de navegador do Playwright, como `chromium`. A descoberta rejeita ambientes associados ao projeto errado, e o executor limita a seleção ao projeto dono do ambiente.
-
-Exemplos locais da LP:
-
-```bash
-pnpm qa:run -- --suite smoke --environment lp-cadastro-qa --browser chromium --evidence standard
-pnpm qa:run -- --test lp-cadastro-home --environment lp-cadastro-prd --browser chromium --evidence standard
-```
+O cadastro dos projetos e URLs está em `packages/shared/src/projects.ts`, compartilhado entre dashboard, descoberta e executor. A annotation `system` identifica o projeto (`lp-cadastro` ou `autocadastro`); `environments` lista os ambientes desse projeto. O campo técnico `projects` do catálogo continua representando os projetos de navegador do Playwright, como `chromium`. A descoberta rejeita ambientes associados ao projeto errado, e o executor limita a seleção ao projeto dono do ambiente.
 
 Crie `packages/automation/tests/<sistema>/<nome>.spec.ts` com exatamente uma tag `@id-slug-unico`, independente do título/arquivo. Tags e annotations description entram automaticamente no catálogo. Não repita IDs em parametrizações; aparições do mesmo caso entre projetos são agrupadas. Ambientes e projects são allowlists em código. Use annotations `system`, `suite` e `environments` (slugs separados por vírgula), além de `description`; o reporter lê os valores reais. Para outro alvo, acrescente ambiente allowlisted no contrato/config e atualize os choices do workflow em commit revisado. Não edite o frontend para cadastrar casos.
 
-Use locators acessíveis ou data-testid observados, `test.step` e asserts reais; não altere a resposta do alvo para fabricar sucesso. Execute `pnpm qa:catalog`, `pnpm verify` e publique o catálogo após commit/push. Veja [locators Natura](docs/natura-smoke-tests.md).
+Use locators acessíveis ou data-testid observados, `test.step` e asserts reais; não altere a resposta do alvo para fabricar sucesso. Execute `pnpm qa:catalog`, `pnpm verify` e publique o catálogo após commit/push.
 
 ## Operação e limites
 

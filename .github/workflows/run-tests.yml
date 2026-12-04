@@ -21,9 +21,8 @@ on:
         description: Ambiente permitido
         required: true
         type: choice
-        default: natura-public
-        options:
-          [natura-public, lp-cadastro-qa, lp-cadastro-prd, autocadastro-qa]
+        default: lp-cadastro-qa
+        options: [lp-cadastro-qa, lp-cadastro-prd, autocadastro-qa]
       browser:
         description: Navegador instalado
         required: true

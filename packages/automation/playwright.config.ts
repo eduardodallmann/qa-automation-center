@@ -3,7 +3,7 @@ import { evidenceMode } from '../shared/src/contracts';
 import { resolveEnvironment } from './environments';
 
 const environment = resolveEnvironment(
-  process.env.QA_ENVIRONMENT ?? 'natura-public',
+  process.env.QA_ENVIRONMENT ?? 'lp-cadastro-qa',
   process.env.QA_BROWSER ?? 'chromium',
 );
 
