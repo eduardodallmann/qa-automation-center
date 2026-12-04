@@ -1,1 +1,1 @@
-{"schemaVersion":1,"generatedAt":"2026-12-04T17:16:15.484Z","runs":18,"cases":17,"denominator":17,"passRate":0.7058823529411765,"flaky":1,"medianMs":2806,"failures":[["pipeline-fixture",2],["lp-br-visual",1],["autocadastro-ec-cadastro-completo",1],["natura-search",1]]}
+{"schemaVersion":1,"generatedAt":"2026-12-04T17:17:06.636Z","runs":19,"cases":18,"denominator":18,"passRate":0.6666666666666666,"flaky":1,"medianMs":2761.5,"failures":[["autocadastro-ec-cadastro-completo",2],["pipeline-fixture",2],["lp-br-visual",1],["natura-search",1]]}
