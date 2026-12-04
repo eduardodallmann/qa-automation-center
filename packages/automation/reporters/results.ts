@@ -135,6 +135,8 @@ export default class ResultsReporter implements Reporter {
       testId: this.id(t),
       project: t.parent.project()!.name,
       title: sanitize(t.title, 300),
+      knownIssue: t.annotations.find((a) => a.type === 'known-issue')
+        ?.description,
       status: finalCaseStatus(
         t.results.map((r) => ({
           status: r.status,
