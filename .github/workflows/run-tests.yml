@@ -22,7 +22,7 @@ on:
         required: true
         type: choice
         default: lp-cadastro-qa
-        options: [lp-cadastro-qa, lp-cadastro-prd, autocadastro-qa]
+        options: [lp-cadastro-qa, autocadastro-qa]
       browser:
         description: Navegador instalado
         required: true

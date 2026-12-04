@@ -37,7 +37,7 @@ pnpm qa:run -- --tag br --environment lp-cadastro-qa --browser chromium --eviden
 pnpm dev:local
 ```
 
-Sobe o executor local (`127.0.0.1:5174`) e o painel em http://127.0.0.1:5173 (use esse endereço, não `localhost`), sem token nem login. O catálogo vem do checkout atual e as execuções rodam nesta máquina, uma por vez, em `.local-artifacts/runs/<requestId>/`; nada é publicado no GitHub. O modo só existe no servidor de desenvolvimento com `VITE_QA_MODE=local` (definido pelo `dev:local`); o build publicado não muda. O executor só aceita a origem do painel local. No modo local, o diálogo de execução não oferece a produção da LP (`lp-cadastro-prd`). Variáveis dos testes continuam vindo de `.env.local` na raiz.
+Sobe o executor local (`127.0.0.1:5174`) e o painel em http://127.0.0.1:5173 (use esse endereço, não `localhost`), sem token nem login. O catálogo vem do checkout atual e as execuções rodam nesta máquina, uma por vez, em `.local-artifacts/runs/<requestId>/`; nada é publicado no GitHub. O modo só existe no servidor de desenvolvimento com `VITE_QA_MODE=local` (definido pelo `dev:local`); o build publicado não muda. O executor só aceita a origem do painel local. Variáveis dos testes continuam vindo de `.env.local` na raiz.
 
 ## Conectar no painel
 
@@ -94,12 +94,11 @@ Os resumos completos em `qa-data` sobrevivem à expiração de artifacts. Os ín
 
 O catálogo é separado por projeto de negócio e ambiente:
 
-| Projeto     | Ambiente | ID do ambiente    | URL                                                                         |
-| ----------- | -------- | ----------------- | --------------------------------------------------------------------------- |
-| LP cadastro | QA       | `lp-cadastro-qa`  | https://cadastro-experiencia-aibv-lp.qa.naturacloud.com/queroserconsultora  |
-| LP cadastro | Produção | `lp-cadastro-prd` | https://cadastro-experiencia-aibv-lp.prd.naturacloud.com/queroserconsultora |
+| Projeto     | Ambiente | ID do ambiente   | URL                                                                        |
+| ----------- | -------- | ---------------- | -------------------------------------------------------------------------- |
+| LP cadastro | QA       | `lp-cadastro-qa` | https://cadastro-experiencia-aibv-lp.qa.naturacloud.com/queroserconsultora |
 
-Use o filtro Projeto ou os botões de ambiente em cada grupo. Executar projeto, suite, tag ou caso sempre abre uma confirmação restrita ao projeto, com ambiente e URL de destino. LP cadastro começa em QA por padrão; produção é escolhida explicitamente. Hoje nenhum caso está habilitado para a produção.
+Use o filtro Projeto ou os botões de ambiente em cada grupo. Executar projeto, suite, tag ou caso sempre abre uma confirmação restrita ao projeto, com ambiente e URL de destino. Hoje não há ambiente de produção configurado.
 
 O cadastro dos projetos e URLs está em `packages/shared/src/projects.ts`, compartilhado entre dashboard, descoberta e executor. A annotation `system` identifica o projeto (`lp-cadastro` ou `autocadastro`); `environments` lista os ambientes desse projeto. O campo técnico `projects` do catálogo continua representando os projetos de navegador do Playwright, como `chromium`. A descoberta rejeita ambientes associados ao projeto errado, e o executor limita a seleção ao projeto dono do ambiente.
 
