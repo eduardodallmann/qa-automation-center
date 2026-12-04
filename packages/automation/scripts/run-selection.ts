@@ -61,7 +61,7 @@ function main() {
       process.env.QA_SELECTION_VALUE ??
       '',
     environment:
-      opts['--environment'] ?? process.env.QA_ENVIRONMENT ?? 'natura-public',
+      opts['--environment'] ?? process.env.QA_ENVIRONMENT ?? 'lp-cadastro-qa',
     browser: opts['--browser'] ?? process.env.QA_BROWSER ?? 'chromium',
     evidenceMode: opts['--evidence'] ?? process.env.QA_EVIDENCE ?? 'standard',
     ...(process.env.QA_CATALOG_SHA

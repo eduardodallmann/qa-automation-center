@@ -12,18 +12,6 @@ export type QaProject = {
 
 export const qaProjects: readonly QaProject[] = [
   {
-    id: 'natura',
-    name: 'Natura site principal',
-    description: 'Navegação, busca e produtos da loja Natura.',
-    environments: [
-      {
-        id: 'natura-public',
-        name: 'Produção',
-        url: 'https://www.natura.com.br/',
-      },
-    ],
-  },
-  {
     id: 'lp-cadastro',
     name: 'LP cadastro',
     description:
