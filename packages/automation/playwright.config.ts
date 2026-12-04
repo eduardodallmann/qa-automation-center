@@ -14,8 +14,13 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 60_000,
-  globalTimeout: 1_500_000,
-  expect: { timeout: 12_000 },
+  globalTimeout: 2_700_000,
+  expect: {
+    timeout: 12_000,
+    toHaveScreenshot: {
+      pathTemplate: '../../.local-artifacts/lp-visual/{arg}{ext}',
+    },
+  },
   outputDir: `../../${output}/raw`,
   reporter: [
     ['list'],
