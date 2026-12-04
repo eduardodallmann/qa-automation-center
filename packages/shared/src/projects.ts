@@ -22,11 +22,6 @@ export const qaProjects: readonly QaProject[] = [
         name: 'QA',
         url: 'https://cadastro-experiencia-aibv-lp.qa.naturacloud.com/queroserconsultora',
       },
-      {
-        id: 'lp-cadastro-prd',
-        name: 'Produção',
-        url: 'https://cadastro-experiencia-aibv-lp.prd.naturacloud.com/queroserconsultora',
-      },
     ],
   },
   {
