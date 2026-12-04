@@ -53,7 +53,7 @@ import {
 } from './lib/github';
 import { LocalClient, type DashboardClient } from './lib/local';
 import { readEvidenceArchive, type LoadedEvidence } from './lib/evidence';
-import { ExecutionReport } from './report';
+import { ExecutionReport, isKnownFailure } from './report';
 import {
   requestSchema,
   type Catalog,
@@ -89,6 +89,10 @@ function localSession(): Session {
     shared: false,
   };
 }
+// A conta dona do repositório não aparece na interface nem no PDF.
+const PRODUCT = 'QA Automation Center';
+const shownName = (name?: string) =>
+  name?.toLowerCase() === dashboardOwner.toLowerCase() ? PRODUCT : name;
 type Pending = { uuid: string; message: string };
 const Context = createContext<{
   session: Session;
@@ -316,15 +320,7 @@ function Connect({
           <>
             <form onSubmit={submit}>
               <div className="form-grid">
-                <label>
-                  Owner
-                  <input
-                    name="owner"
-                    defaultValue={dashboardOwner}
-                    required
-                    autoComplete="off"
-                  />
-                </label>
+                <input type="hidden" name="owner" value={dashboardOwner} />
                 <label>
                   Repositório
                   <input
@@ -465,8 +461,7 @@ function Shell() {
       <div className="workspace">
         <header className="topbar">
           <span className="repo-label">
-            {session.client.owner} <span>/</span>{' '}
-            <strong>{session.client.repo}</strong>
+            <strong>{PRODUCT}</strong>
           </span>
           <div className="actions">
             <button
@@ -478,9 +473,9 @@ function Shell() {
               <RefreshCw size={17} />
             </button>
             <span className="user-avatar">
-              {session.login.slice(0, 2).toUpperCase()}
+              {shownName(session.login)!.slice(0, 2).toUpperCase()}
             </span>
-            <span className="user-name">{session.login}</span>
+            <span className="user-name">{shownName(session.login)}</span>
             <button
               className="icon-button"
               aria-label="Sair"
@@ -540,7 +535,7 @@ function RunTable({ runs }: { runs: WorkflowRun[] }) {
               <td>
                 <Status status={nativeStatus(r.status, r.conclusion)} />
               </td>
-              <td>{r.actor?.login ?? 'N/D'}</td>
+              <td>{shownName(r.actor?.login) ?? 'N/D'}</td>
               <td>{date(r.created_at)}</td>
               <td>{r.run_attempt}</td>
             </tr>
@@ -1600,7 +1595,7 @@ function RunDetailsContent() {
       {run.data && (
         <div className="run-toolbar">
           <Status status={nativeStatus(run.data.status, run.data.conclusion)} />
-          <span>{run.data.actor?.login ?? 'N/D'}</span>
+          <span>{shownName(run.data.actor?.login) ?? 'N/D'}</span>
           {run.data.status !== 'completed' ? (
             <button
               disabled={busy || action.startsWith('Cancelamento')}
@@ -1679,6 +1674,9 @@ function RunDetailsContent() {
                   >
                     <summary>
                       <Status status={t.status} />
+                      {isKnownFailure(t) && (
+                        <span className="known-failure">Falha conhecida</span>
+                      )}
                       <strong>{t.title}</strong>
                       <span>{duration(t.durationMs)}</span>
                     </summary>
@@ -1764,7 +1762,7 @@ function RunDetailsContent() {
             <ExecutionReport
               runId={id}
               attempt={attempt}
-              actor={run.data?.actor?.login}
+              actor={shownName(run.data?.actor?.login ?? result.actor)}
               link={run.data?.html_url}
               result={result}
               catalog={reportCatalog.data}
@@ -2117,9 +2115,7 @@ function SettingsPage() {
       />
       <section className="panel prose">
         <h2>Sua conexão</h2>
-        <p>
-          {session.login} · {session.client.owner}/{session.client.repo}
-        </p>
+        <p>{shownName(session.login)}</p>
         <p>
           {session.shared
             ? 'Conexão compartilhada desta instalação. Sair encerra a sessão nesta aba; recarregar o painel conecta novamente.'

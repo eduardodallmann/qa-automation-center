@@ -1087,6 +1087,7 @@ dialog label {
 }
 /* Relatório de execução */
 .report {
+  padding: 1.25rem 1.4rem;
   color: #132334;
   font-size: 0.92rem;
   line-height: 1.5;
@@ -1146,6 +1147,24 @@ dialog label {
   font-weight: 600;
   word-break: break-word;
 }
+.report-field.wide {
+  grid-column: 1 / -1;
+}
+.report-id {
+  font-family: ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.report-table .report-id {
+  white-space: nowrap;
+}
+.known-failure {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: #fff1cc;
+  color: #7a5200;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
 .report-table {
   width: 100%;
   border-collapse: collapse;
@@ -1153,6 +1172,7 @@ dialog label {
 }
 .report-table th,
 .report-table td {
+  white-space: normal;
   border: 1px solid #c9d3de;
   padding: 0.4rem 0.6rem;
   text-align: left;
@@ -1222,6 +1242,7 @@ dialog label {
     box-shadow: none;
   }
   .report {
+    padding: 0;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }

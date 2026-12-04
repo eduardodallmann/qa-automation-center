@@ -134,6 +134,8 @@ export const summarySchema = z
           status: caseStatus,
           durationMs: z.number().nonnegative(),
           attempts: z.array(attemptSchema),
+          /** Defeito já conhecido, declarado pelo teste (anotação known-issue). */
+          knownIssue: z.string().max(300).optional(),
           evidence: z.array(z.lazy(() => evidenceFileSchema)).optional(),
         }),
       )

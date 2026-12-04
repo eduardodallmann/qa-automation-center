@@ -4,6 +4,10 @@ import type {
   Catalog,
   RunSummary,
 } from '../../../packages/shared/src/contracts';
+import {
+  qaEnvironment,
+  qaProject,
+} from '../../../packages/shared/src/projects';
 
 type CaseResult = RunSummary['tests'][number];
 type Step = CaseResult['attempts'][number]['steps'][number];
@@ -30,6 +34,12 @@ const fmtDuration = (ms: number | null) =>
     : ms < 1000
       ? `${Math.round(ms)} ms`
       : `${(ms / 1000).toFixed(1)} s`;
+
+/** Reprovado por um defeito já registrado no próprio teste. */
+export const isKnownFailure = (t: CaseResult) =>
+  Boolean(t.knownIssue) && (t.status === 'failed' || t.status === 'timedOut');
+const statusLabel = (t: CaseResult) =>
+  `${STATUS[t.status] ?? t.status}${isKnownFailure(t) ? ' · Falha conhecida' : ''}`;
 
 /** Gherkin derivado dos steps: primeiro = Dado, intermediários = Quando, último = Então. */
 export function gherkinFromSteps(steps: Step[]) {
@@ -77,9 +87,17 @@ function Video({ blob, name }: { blob: Blob; name: string }) {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  wide,
+  children,
+}: {
+  label: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="report-field">
+    <div className={wide ? 'report-field wide' : 'report-field'}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -128,7 +146,15 @@ export function ExecutionReport({
           <Field label="Commit">
             <code>{result.sourceSha.slice(0, 12)}</code>
           </Field>
-          {link && <Field label="Origem">{link}</Field>}
+          <Field label="Origem">
+            {link?.startsWith('https://github.com/') ? (
+              <a href={link} target="_blank" rel="noreferrer">
+                Abrir no GitHub
+              </a>
+            ) : (
+              'Execução local'
+            )}
+          </Field>
         </dl>
         {counts && (
           <table className="report-table">
@@ -166,9 +192,11 @@ export function ExecutionReport({
           <tbody>
             {result.tests.map((t) => (
               <tr key={`${t.testId}-${t.project}`}>
-                <td>{t.testId}</td>
+                <td>
+                  <code className="report-id">{t.testId}</code>
+                </td>
                 <td>{t.title}</td>
-                <td>{STATUS[t.status] ?? t.status}</td>
+                <td>{statusLabel(t)}</td>
                 <td>{fmtDuration(t.durationMs)}</td>
               </tr>
             ))}
@@ -193,12 +221,17 @@ export function ExecutionReport({
               CT {index + 1} · {t.title}
             </h2>
             <dl className="report-meta">
-              <Field label="ID técnico">{t.testId}</Field>
-              <Field label="Projeto">{t.project}</Field>
+              <Field label="ID técnico" wide>
+                <code className="report-id">{t.testId}</code>
+              </Field>
+              <Field label="Projeto">
+                {(entry && qaProject(entry.system)?.name) ??
+                  qaEnvironment(result.environment ?? '')?.projectName ??
+                  'N/D'}
+              </Field>
+              <Field label="Navegador">{t.project}</Field>
               <Field label="Resultado">
-                <strong data-outcome={t.status}>
-                  {STATUS[t.status] ?? t.status}
-                </strong>
+                <strong data-outcome={t.status}>{statusLabel(t)}</strong>
               </Field>
               <Field label="Duração">{fmtDuration(t.durationMs)}</Field>
               {entry && (
@@ -210,6 +243,12 @@ export function ExecutionReport({
                 <Field label="Tags">{entry.tags.join(', ')}</Field>
               )}
             </dl>
+
+            {isKnownFailure(t) && (
+              <p>
+                <strong>Falha conhecida:</strong> {t.knownIssue}
+              </p>
+            )}
 
             <h3>Objetivo e resultado esperado</h3>
             <p>

@@ -53,6 +53,16 @@ export function caso(
         { type: 'system', description: 'lp-cadastro' },
         { type: 'suite', description: 'regressao' },
         { type: 'environments', description: 'lp-cadastro-qa' },
+        // Retirar quando a LP do Peru mostrar as mensagens em espanhol.
+        ...(pais.codigo === 'pe' && cenario.startsWith('invalido-')
+          ? [
+              {
+                type: 'known-issue',
+                description:
+                  'A LP do Peru mostra mensagens em português (defeito confirmado em 04/12/2026).',
+              },
+            ]
+          : []),
       ],
     },
     async ({ page }, testInfo) => {
