@@ -39,9 +39,9 @@ As imagens ficam em `.local-artifacts/lp-visual/`, fora do Git (o repositório �
 
 ## Valores inválidos
 
-Os valores e mensagens esperados ficam em `support/lp/invalidos.ts`. Situação em 03/12/2026: escritos a partir do que foi observado, mas ainda sem uma execução completa, porque o `hero-form` de QA passou a responder 500.
+Os valores e mensagens esperados ficam em `support/lp/invalidos.ts`. Validado em QA em 04/12/2026 (documento nos 7 países; nome e celular em BR, PE e MX). A LP do Peru mostra texto em português na mensagem do documento e "obligatório" com acento; os casos conferem o que está em QA.
 
-Fora dos casos, por falta de requisito: com dígitos repetidos (CPF 000.000.000-00, DNI 00000000, celular só com zeros) BR, PE e AR mantiveram o avanço habilitado.
+Fora dos casos, ainda sem confirmação: antes do envio, o BR habilita o avanço com CPF de dígito verificador errado ou repetido, e o CL com RUT de dígito errado. Não foi testado se o envio rejeita. AR e PE (DNI) validam só o formato.
 
 ## Particularidades observadas
 

@@ -55,14 +55,15 @@ export const invalidos: Record<string, Casos> = {
     ),
   },
   pe: {
-    // A mensagem do documento aparece em português na LP do Peru.
+    // A LP do Peru mostra texto em português: a mensagem do documento e a
+    // grafia "obligatório" (em espanhol, "obligatorio").
     document: documento(
-      'campo obligatorio',
+      'campo obligatório',
       'Documento inválido para o tipo selecionado',
     ),
-    name: nome('campo obligatorio', mx.nome),
+    name: nome('campo obligatório', mx.nome),
     phone: documento(
-      'campo obligatorio',
+      'campo obligatório',
       'teléfono celular inválido. Ingresá un número válido',
     ),
   },
@@ -92,7 +93,7 @@ export const invalidos: Record<string, Casos> = {
   },
   'mx-control': {
     document: documento(
-      'CURP incorrecta. Revisa las 18 letras y números.',
+      'Completa este campo para continuar.',
       'CURP incorrecta. Revisa las 18 letras y números.',
       true,
     ),

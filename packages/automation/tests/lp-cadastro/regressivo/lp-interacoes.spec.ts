@@ -198,11 +198,14 @@ for (const pais of paisesLp) {
         ).toBeVisible({
           timeout: 40_000,
         });
-        await preencherPrimeiraEtapa(alvo, {
-          ...pais,
-          parametroCadastro: visita.parametroCadastro,
-        });
-        await expect(avancar).toBeEnabled();
+        // No cadastro, a hidratação pode limpar o campo depois de preenchido.
+        await expect(async () => {
+          await preencherPrimeiraEtapa(alvo, {
+            ...pais,
+            parametroCadastro: visita.parametroCadastro,
+          });
+          await expect(avancar).toBeEnabled({ timeout: 5_000 });
+        }).toPass({ timeout: 60_000 });
         const input = alvo.locator(`input[name="${campo}"]`).first();
         const valido = await input.inputValue();
         // O menor bloco que contém o campo e o texto de apoio dele.

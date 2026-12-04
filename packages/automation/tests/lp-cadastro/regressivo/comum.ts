@@ -78,11 +78,14 @@ export async function preencherPrimeiraEtapa(page: Page, pais: PaisLp) {
   for (const [nome, valor] of Object.entries(valores)) {
     if (!(await campo(nome).count())) continue;
     await campo(nome).click();
+    await campo(nome).fill('');
     await campo(nome).pressSequentially(valor.replace(/-/g, ''), { delay: 30 });
     await campo(nome).press('Tab');
   }
   if (pais.codigo === 'co')
     await page.getByRole('radio', { name: 'No' }).check();
+  // Remarcar sincroniza o estado se o clique ocorreu antes da hidratação.
+  await page.getByRole('checkbox').first().uncheck();
   await page.getByRole('checkbox').first().check();
 }
 
